@@ -116,9 +116,10 @@ class MultiEnginePlanTests(unittest.TestCase):
     def test_tyranor_fallback_plan(self) -> None:
         plan = self._plan({"system.ini": "cfg", "data.pfs": b"pfs"})
         self.assertEqual(plan.route_id, "tyranor-next")
-        self.assertFalse(plan.can_stage)
+        self.assertTrue(plan.can_stage)
         self.assertEqual(plan.build_support, "runtime")
         self.assertIn("Tyranor", plan.runtime)
+        self.assertTrue(any("prepare" in step for step in plan.steps))
 
     def test_livemaker_is_honestly_unsupported(self) -> None:
         plan = self._plan({"live.lpb": b"x", "script.lsb": b"x", "live.dll": b"x"})

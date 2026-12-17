@@ -9,6 +9,11 @@ GalPort separates **detection/planning** from **execution**. Execution is done b
 | Ren'Py | `RenPyBackend` | `renpy-official` | no | official `android_build` |
 | NScripter | `NScripterBackend` | `onscripter-yuri` | OnscripterYuri data | no |
 | KiriKiri | `KiriKiriBackend` | `krkr2-runtime` | Krkr2 data | no |
+| Tyranor-supported 13 engines | `TyranorBackend` (instances registered per engine) | `tyranor-next` | Tyranor data package | no |
+
+`TyranorBackend` is registered once per engine id (Artemis, Siglus, BGI,
+CatSystem2, etc.). Its package keeps original exe/DLL and top-level txt because
+some Tyranor engines use Winlator or external host modules.
 
 Use `get_backend(engine)` to obtain one, and `all_backends()` to inspect the registry.
 

@@ -47,7 +47,7 @@
 
 Research notes for the Krkr2 route are in `docs/KRKR2_WRAPPER.md`.
 
-## v0.5.0 — current: multi-engine runtime catalog
+## v0.5.0 — multi-engine runtime catalog
 
 - New detection and route families:
   - Artemis, SiglusEngine/RealLive/AVG32, FVP, CMVS
@@ -68,7 +68,24 @@ Known gap: Tyranor-Next routes are recognition only; GalPort does not yet
 generate Tyranor data packages, and no real-game device tests have been run for
 these new engines.
 
-## v0.6.0 — Krkr2 standalone
+## v0.6.0 — current: Tyranor-Next data packages
+
+- `stage_tyranor()` / `galport prepare` support for all 13 Tyranor fallback
+  engines
+- Package shape: `<Game>-Tyranor/` with `README_TYRANOR.txt`, `manifest.json`,
+  and the game folder
+- Preserve original Windows exe/DLL and top-level `.txt` files for Winlator
+  and external host modules
+- Continue excluding saves, logs, prefs and backup directories
+- No `default.ttf` synthesis; original font files remain untouched
+- Optional ZIP + SHA256
+- Tyranor backend registrations and GUI prepare integration
+- Tests for preserved files, excluded files, ZIP output and route plans
+
+Known gap: Tyranor-Next itself is still an external app and no real-game
+device compatibility testing has been run. LiveMaker remains unsupported.
+
+## v0.7.0 — Krkr2 standalone
 
 - Fork/patch Krkr2 engine bootstrap for bundled single-game data
 - Build with Android SDK + NDK + Gradle
@@ -76,14 +93,14 @@ these new engines.
 - Asset pipeline: BGM WAV → OGG with script reference rewrite
 - Optional font subsetting (with license guard)
 
-## v0.7.0 — more engines
+## v0.8.0 — more engines
 
 - TyranoScript → Capacitor backend
 - RPG Maker MV/MZ → Capacitor/WebView backend
 - RPG Maker VX Ace detection and manual route only
 - Plugin compatibility metadata for KiriKiri
 
-## v0.8.0 — workflow hardening
+## v0.9.0 — workflow hardening
 
 - Android SDK/NDK discovery and preflight (`doctor`)
 - Actionable failure hints from build logs

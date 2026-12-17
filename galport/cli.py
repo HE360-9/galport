@@ -66,7 +66,7 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     if backend is None or not backend.can_stage:
         raise StagingError(
             f"{detection.label} 目前没有运行时数据打包后端；"
-            "目前支持 NScripter 和 KiriKiri。"
+            "目前支持 NScripter、KiriKiri 以及 Tyranor-Next 支持列表中的引擎。"
         )
     context = BackendContext(resolved=resolved, detection=detection, plan=plan)
     result = backend.prepare(
@@ -191,10 +191,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     prepare_parser = sub.add_parser(
         "prepare",
-        help="为 NScripter / KiriKiri 生成清理后的安卓数据目录",
+        help="生成 NScripter / KiriKiri / Tyranor-Next 运行时数据包",
         description=(
             "为 NScripter 生成 OnscripterYuri 可读的数据目录，"
-            "或为 KiriKiri 生成 Krkr2 可读的数据目录。"
+            "为 KiriKiri 生成 Krkr2 可读的数据目录，"
+            "或为 Tyranor-Next 支持的引擎生成 Tyranor 数据包。"
             "这不会生成单游戏 APK，也不会修改源目录。"
         ),
     )
@@ -209,7 +210,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--zip",
         dest="zip_output",
         action="store_true",
-        help="同时生成 <游戏名>-Android.zip 和 .sha256 校验文件",
+        help="同时生成 <游戏名>-Android.zip 或 <游戏名>-Tyranor.zip，以及 .sha256 校验文件",
     )
     prepare_parser.add_argument(
         "--ack-rights",

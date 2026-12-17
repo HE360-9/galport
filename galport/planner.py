@@ -327,7 +327,7 @@ def _tyranor_plan(
     warnings = list(COMMON_WARNINGS) + [
         "Tyranor-Next 是外部 Android 应用（GPL-3.0），GalPort 不内置也不重新分发。",
         "Tyranor-Next 要求 Android 8+ / arm64；不是所有设备都能运行。",
-        "这条路线目前需要手动把原始游戏目录导入 Tyranor，不会生成 APK；兼容性需要真机测试。",
+        "GalPort 可以生成 Tyranor 数据包，但不会生成 APK；数据包仍需手动导入 Tyranor 并做真机测试。",
         hint,
     ]
     if detection.engine == "catsystem2":
@@ -340,22 +340,22 @@ def _tyranor_plan(
         runtime="Tyranor-Next（Android 8+ / arm64，外部应用）",
         summary=(
             f"检测到 {detection.label}。Tyranor-Next 已提供该引擎的 Android 运行环境；"
-            "GalPort 这里给出运行时选择和导入步骤，不生成 APK。"
+            "GalPort 可生成清理过的 Tyranor 数据包，但仍需外部 Tyranor 应用，不生成 APK。"
         ),
         effort="高" if external_module else "中",
         build_support="runtime",
-        standalone="不支持（需 Tyranor-Next 外部运行时）",
-        can_stage=False,
+        standalone="不支持（需 Tyranor-Next 外部运行时；可生成数据包）",
+        can_stage=True,
         required_tools=[
             "Tyranor-Next Android APK（从上游安装）",
             "Android 8+ arm64 设备",
             "部分引擎需要外置宿主 APK 或 Winlator",
         ],
         steps=[
+            "运行 galport prepare 生成 Tyranor 数据包；它会排除存档/备份，保留原始 exe/DLL 和顶层 txt。",
             "在设备上安装 Tyranor-Next（外部应用，不是 GalPort 产物）。",
-            "保留原始游戏目录和必要数据；CatSystem2 等 Winlator 路线需要保留原始 exe/DLL。",
-            "把游戏目录复制到设备可访问的位置，在 Tyranor-Next 中通过 SAF 添加目录。",
-            "如果 Tyranor 提示需要外置宿主模块（YU-RIS / Minori / ShiinaRio / AGE 等），先安装对应模块。",
+            "把数据包里的游戏文件夹复制到设备可访问的位置，在 Tyranor-Next 中通过 SAF 添加目录。",
+            "如果 Tyranor 提示需要外置宿主模块（YU-RIS / Minori / ShiinaRio / AGE 等）或 Winlator（CatSystem2），先安装对应模块。",
             "测试启动、中文/字体、音频、存读档、触摸和后台恢复；记录兼容性结果。",
             "只有确认兼容后才考虑长期保存；不要公开发布没有授权的游戏数据。",
         ],

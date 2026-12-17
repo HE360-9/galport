@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.5.0 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.6.0 Alpha）
 
 GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快捷方式，自动判断它使用什么引擎，然后选择最省钱、最现实的 Android 路线，并尽可能把下一步做成可重复的工作流。
 
@@ -10,7 +10,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.5 状态 |
+| 引擎 | 识别 | Android 路线 | v0.6 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
@@ -18,21 +18,21 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 | TyranoScript | ✅ | Capacitor / WebView（规划）；Tyranor-Next 可作现实兜底 | 路线规划 |
 | Unity | ✅ | Unity Android Build Support | 仅能操作有源码的工程 |
 | RPG Maker MV/MZ | ✅ | WebView / Capacitor | 路线规划 |
-| Artemis | ✅ | Tyranor-Next 内置 Artemis 运行时 | 路线建议；外部运行时未实测 |
-| SiglusEngine / RealLive / AVG32 | ✅ | Tyranor-Next 内置运行时 | 路线建议；外部运行时未实测 |
-| FVP / CMVS | ✅ | Tyranor-Next 内置运行时 | 路线建议；外部运行时未实测 |
-| AliceSoft System35 / System4 | ✅ | Tyranor-Next 内置运行时 | 路线建议；外部运行时未实测 |
-| SystemNNN | ✅ | Tyranor-Next 内置 SystemNNN-Emberfall | 路线建议；外部运行时未实测 |
-| Ethornell / BGI | ✅ | Tyranor-Next 内置运行时 | 路线建议；外部运行时未实测 |
-| YU-RIS | ✅ | Tyranor-Next + YU-RIS 外置宿主 | 路线建议；外部运行时未实测 |
-| CatSystem2 | ✅ | Tyranor-Next + 外置 Winlator | 路线建议；外部运行时未实测 |
-| Minori | ✅ | Tyranor-Next + Minori 外置宿主 | 路线建议；外部运行时未实测 |
-| ShiinaRio | ✅ | Tyranor-Next + ShiinaRio 外置宿主 | 路线建议；外部运行时未实测 |
-| AGE | ✅ | Tyranor-Next + AGE 外置宿主 | 路线建议；外部运行时未实测 |
+| Artemis | ✅ | Tyranor-Next 内置 Artemis 运行时 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| SiglusEngine / RealLive / AVG32 | ✅ | Tyranor-Next 内置运行时 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| FVP / CMVS | ✅ | Tyranor-Next 内置运行时 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| AliceSoft System35 / System4 | ✅ | Tyranor-Next 内置运行时 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| SystemNNN | ✅ | Tyranor-Next 内置 SystemNNN-Emberfall | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| Ethornell / BGI | ✅ | Tyranor-Next 内置运行时 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| YU-RIS | ✅ | Tyranor-Next + YU-RIS 外置宿主 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| CatSystem2 | ✅ | Tyranor-Next + 外置 Winlator | ✅ 可生成 Tyranor 数据包；保留 exe/DLL；外部运行时未实测 |
+| Minori | ✅ | Tyranor-Next + Minori 外置宿主 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| ShiinaRio | ✅ | Tyranor-Next + ShiinaRio 外置宿主 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
+| AGE | ✅ | Tyranor-Next + AGE 外置宿主 | ✅ 可生成 Tyranor 数据包；外部运行时未实测 |
 | LiveMaker | ✅ | 暂无已验证 Android 路线 | 诚实标记“不支持自动路线” |
 | 未知引擎 | — | 人工审计 | 不猜测、不强行转译 |
 
-已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。v0.3 加入了运行时数据 ZIP + SHA256 导出和 GUI 内的 Ren'Py 构建控件。v0.4 已实际生成并验证了《月姬》的 **348.3 MB 单游戏 APK**：在 Android 11 模拟器上安装、首次启动解压、进入 ONScripter 引擎并显示中文对白。v0.5 的重点不是再写一个引擎，而是建立**多引擎运行时目录**：扩展检测 14 个引擎家族，把 [Tyranor-Next](https://github.com/SIRENA-Core/Tyranor-Next) 作为多引擎外部运行时介绍给用户，并对 LiveMaker 等暂时没有验证路线的情况明确说“不支持”。
+已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。v0.3 加入了运行时数据 ZIP + SHA256 导出和 GUI 内的 Ren'Py 构建控件。v0.4 已实际生成并验证了《月姬》的 **348.3 MB 单游戏 APK**：在 Android 11 模拟器上安装、首次启动解压、进入 ONScripter 引擎并显示中文对白。v0.5 建立了**多引擎运行时目录**：扩展检测 14 个引擎家族，把 [Tyranor-Next](https://github.com/SIRENA-Core/Tyranor-Next) 作为多引擎外部运行时介绍给用户，并对 LiveMaker 等暂时没有验证路线的情况明确说“不支持”。v0.6 把 Tyranor-Next 路线从“建议”推进到“可准备”：可以生成清理后的 Tyranor 数据包，同时保留 Winlator 等引擎需要的 exe/DLL 和顶层脚本文件。
 
 ## 快速开始
 
@@ -100,15 +100,15 @@ python -m galport engines
 
 当前边界：
 
-- Tyranor-Next 路线只是**识别 + 运行时建议**，不会生成 APK；需要用户手动把原始游戏目录导入 Tyranor。
+- Tyranor-Next 路线可以生成**数据包**，但不会生成 APK；用户仍需安装 Tyranor 并手动导入。数据包会保留原始 exe/DLL 和顶层 txt，以兼容 Winlator / 外置宿主路线。
 - Tyranor-Next 的内置引擎和外部宿主能力需要真机验证，GalPort 目前没有为这些引擎做设备级兼容性测试。
 - LiveMaker 检测到了，但当前 Tyranor-Next 文档化引擎表没有列出它；GalPort 会如实报告“暂无已验证 Android 路线”，而不是生成跑不起来的 APK。
-- Tyranor-Next 还支持 SoftPAL、MAGES.、RPG Maker XP/VX/VX Ace、EasyRPG、VN、PSP 等；GalPort v0.5 尚未把这些全部纳入检测。
+- Tyranor-Next 还支持 SoftPAL、MAGES.、RPG Maker XP/VX/VX Ace、EasyRPG、VN、PSP 等；GalPort 目前尚未把这些全部纳入检测。
 - 这一节的目标是提高覆盖率并给出诚实路线，不是宣称支持所有 PC Galgame。
 
 引擎识别的文件特征参考了 Tyranor-Next 的公开支持范围；具体检测仍由 GalPort 本地实现，不包含 Tyranor 的代码。完整状态词表、外部宿主模块说明和未覆盖范围见 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md)。
 
-### 2. 生成安卓数据目录（NScripter / KiriKiri）
+### 2. 生成运行时数据包（NScripter / KiriKiri / Tyranor-Next）
 
 ```powershell
 python -m galport prepare "C:\Users\ASUS\Desktop\Tsukihime.lnk" `
@@ -161,6 +161,38 @@ E:\项目\galport-out\
 
 - **NScripter**：手机安装 [OnscripterYuri](https://github.com/YuriSizuku/OnscripterYuri/releases)，把 `Tsukihime` 文件夹复制到 `Download/ONS/`，在应用里选择上一级目录；编码选 GBK，4:3 游戏关闭拉伸全屏，建议打开 scoped savedir。
 - **KiriKiri**：手机安装 Krkr2，把生成的游戏文件夹复制到手机可访问的位置，在 Krkr2 里选择含 `data.xp3` 的目录运行；Windows DLL 已排除，自定义插件兼容性需要单独验证。
+
+Tyranor-Next 引擎（Artemis、Siglus、BGI、CatSystem2 等）同样使用 `prepare`：
+
+```powershell
+python -m galport prepare "D:\Games\SomeArtemisGame" `
+  --output "E:\项目\tyranor-out" `
+  --zip `
+  --ack-rights
+```
+
+输出：
+
+```text
+tyranor-out\
+├─ SomeArtemisGame-Tyranor\
+│  ├─ README_TYRANOR.txt
+│  ├─ manifest.json
+│  └─ SomeArtemisGame\
+│     ├─ system.ini
+│     ├─ data.pfs
+│     └─ ...
+└─ SomeArtemisGame-Tyranor.zip
+```
+
+Tyranor 数据包的行为和 NScripter 数据包不同：
+
+- **保留**原始 exe/DLL 和顶层 `.txt`；CatSystem2 等 Winlator 路线需要这些文件，RealLive/AVG32 也需要顶层 `SEEN.TXT`。
+- 仍然跳过存档、日志、旧偏好文件和备份目录。
+- 不会自动生成 `default.ttf`，避免破坏原字体文件。
+- 不会生成 APK，也不包含 Tyranor-Next 本体；需要在手机上安装 Tyranor-Next，并通过 SAF 导入数据包里的游戏目录。
+- YU-RIS、Minori、ShiinaRio、AGE 需要 Tyranor 的外置宿主模块；CatSystem2 需要外置 Winlator。
+- 这些路线目前没有做过真机兼容性验证，数据包能复制不等于游戏一定能运行。
 
 ### 3. 直接构建 Ren'Py APK/AAB
 
@@ -287,7 +319,7 @@ GUI 支持：
 - 分析引擎
 - 查看路线、证据和警告
 - 保存分析 JSON
-- 对 NScripter / KiriKiri 执行“生成安卓数据包”，可选同时生成 ZIP，带授权确认
+- 对 NScripter / KiriKiri 以及 Tyranor-Next 支持的引擎执行“生成运行时数据包”，可选同时生成 ZIP，带授权确认
 - 对 Ren'Py 填写 SDK 目录、输出目录，勾选 AAB / 安装 / 启动 / Dry run 后直接构建
 - 对 NScripter 打开“单游戏 APK…”对话框，填写运行时、JDK、Android SDK、apktool、输出、字体等参数并生成 APK
 - 菜单“工具 → 运行时目录”查看当前引擎、运行时、验证状态和打包方式
@@ -302,8 +334,9 @@ GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用；单游戏 A
 - `RenPyBackend`：调用官方 `android_build`
 - `NScripterBackend`：生成 OnscripterYuri 数据目录
 - `KiriKiriBackend`：生成 Krkr2 数据目录
+- `TyranorBackend`：为 13 个 Tyranor-Next 引擎生成数据包（保留 exe/DLL 和顶层 txt）
 
-每个后端声明自己的 `engine`、`route_id`、`can_stage`、`can_build`，并实现 `prepare()` / `build()`。需要自动数据打包或构建的引擎接检测器、路线规划器和后端；只提供 Tyranor-Next 外部运行时建议的引擎接检测器、路线规划器和 `runtime_catalog`，不伪造后端。API 细节见 [docs/BACKENDS.md](docs/BACKENDS.md)。
+每个后端声明自己的 `engine`、`route_id`、`can_stage`、`can_build`，并实现 `prepare()` / `build()`。需要自动数据打包或构建的引擎接检测器、路线规划器和后端；没有自动打包路线的引擎（如 LiveMaker）只在 `runtime_catalog` 中标记状态并明确报不支持。API 细节见 [docs/BACKENDS.md](docs/BACKENDS.md)。
 
 ## 它如何判断引擎
 
@@ -336,10 +369,10 @@ GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用；单游戏 A
 
 ## 路线图
 
-- **v0.5（当前）**：多引擎运行时目录；14 个新增引擎家族的检测和 Tyranor-Next 路线建议；LiveMaker 诚实标记未验证
-- **v0.6**：Krkr2 单游戏 APK（源码级 bootstrap）；Tyranor 外部运行时的真机兼容性测试
-- **v0.7**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；音频/字体体积优化
-- **v0.8**：失败诊断、Android 真机 smoke test、CI
+- **v0.6（当前）**：Tyranor-Next 数据包生成；保留 exe/DLL 和顶层脚本；CLI/GUI 数据打包；LiveMaker 仍不支持
+- **v0.7**：Krkr2 单游戏 APK（源码级 bootstrap）；Tyranor 外部运行时的真机兼容性测试
+- **v0.8**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；音频/字体体积优化
+- **v0.9**：失败诊断、Android 真机 smoke test、CI
 - **长期**：集成运行时下载与固定 SHA256、游戏兼容性数据库、插件兼容性检测
 
 ## 目录结构

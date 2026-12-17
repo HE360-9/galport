@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "galport"
-version = "0.5.0"
+version = "0.6.0"
 description = "Detect PC visual-novel engines and prepare Android port routes"
 readme = "README.md"
 requires-python = ">=3.10"

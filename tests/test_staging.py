@@ -11,7 +11,7 @@ from galport.detector import detect_game
 from galport.errors import StagingError
 from galport.planner import build_plan
 from galport.shortcut import resolve_input
-from galport.staging import stage_nscripter
+from galport.staging import stage_nscripter, stage_tyranor
 from tests.helpers import make_game
 
 
@@ -108,6 +108,100 @@ class StagingTests(unittest.TestCase):
         self.assertTrue((self.root / "Tsukihime.exe").exists())
         self.assertTrue((self.root / "pref.json").exists())
         self.assertFalse((self.root / "default.ttf").exists())
+
+    def test_tyranor_stage_preserves_windows_files_and_top_level_txt(self) -> None:
+        tyranor_root = make_game(
+            self.base / "ArtemisGame",
+            {
+                "system.ini": "[Artemis]",
+                "data.pfs": b"pfs",
+                "ArtemisGame.exe": b"Artemis runtime",
+                "engine.dll": b"dll",
+                "README.txt": "readme",
+                "SEEN.TXT": "script",
+                "save1.sav": b"save",
+                "backup/old.dat": b"old",
+                "data/sub.txt": "nested",
+                "font.ttf": b"font",
+            },
+        )
+        resolved = resolve_input(tyranor_root)
+        detection = detect_game(resolved)
+        plan = build_plan(resolved, detection)
+        self.assertEqual(detection.engine, "artemis")
+        self.assertTrue(plan.can_stage)
+        result = stage_tyranor(
+            resolved,
+            detection,
+            plan,
+            self.base / "tyranor-out",
+            rights_ok=True,
+        )
+        output_root = Path(result.output_root)
+        game_dir = Path(result.game_dir)
+        self.assertTrue((output_root / "ArtemisGame-Tyranor").is_dir())
+        self.assertTrue((output_root / "ArtemisGame-Tyranor" / "README_TYRANOR.txt").is_file())
+        self.assertFalse((output_root / "ArtemisGame-Android").exists())
+        self.assertTrue((game_dir / "ArtemisGame.exe").exists())
+        self.assertTrue((game_dir / "engine.dll").exists())
+        self.assertTrue((game_dir / "README.txt").exists())
+        self.assertTrue((game_dir / "SEEN.TXT").exists())
+        self.assertTrue((game_dir / "data" / "sub.txt").exists())
+        self.assertTrue((game_dir / "font.ttf").exists())
+        self.assertFalse((game_dir / "default.ttf").exists())
+        self.assertFalse((game_dir / "save1.sav").exists())
+        self.assertFalse((game_dir / "backup").exists())
+        manifest = json.loads(
+            (output_root / "ArtemisGame-Tyranor" / "manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.assertEqual(manifest["route_id"], "tyranor-next")
+        self.assertTrue(manifest["rights_acknowledged"])
+
+    def test_tyranor_zip_output(self) -> None:
+        tyranor_root = make_game(
+            self.base / "SiglusGame",
+            {
+                "Gameexe.dat": b"x",
+                "Scene.pck": b"x",
+                "SiglusGame.exe": b"SiglusEngine",
+                "SEEN.TXT": "script",
+                "save2.dat": b"save",
+            },
+        )
+        resolved = resolve_input(tyranor_root)
+        detection = detect_game(resolved)
+        plan = build_plan(resolved, detection)
+        result = stage_tyranor(
+            resolved,
+            detection,
+            plan,
+            self.base / "tyranor-zip-out",
+            rights_ok=True,
+            zip_output=True,
+        )
+        archive = Path(result.archive_path or "")
+        self.assertTrue(archive.exists())
+        self.assertTrue(archive.name.endswith("-Tyranor.zip"))
+        self.assertTrue(archive.with_name(archive.name + ".sha256").exists())
+        with zipfile.ZipFile(archive) as zf:
+            names = set(zf.namelist())
+        self.assertIn("SiglusGame-Tyranor/SiglusGame/Gameexe.dat", names)
+        self.assertIn("SiglusGame-Tyranor/SiglusGame/SiglusGame.exe", names)
+        self.assertNotIn("SiglusGame-Tyranor/SiglusGame/save2.dat", names)
+
+    def test_tyranor_rejects_livemaker(self) -> None:
+        root = make_game(
+            self.base / "LiveMakerGame",
+            {"live.lpb": b"x", "script.lsb": b"x", "live.dll": b"x"},
+        )
+        resolved = resolve_input(root)
+        detection = detect_game(resolved)
+        plan = build_plan(resolved, detection)
+        self.assertEqual(detection.engine, "livemaker")
+        with self.assertRaises(StagingError):
+            stage_tyranor(resolved, detection, plan, self.base / "lm-out", rights_ok=True)
 
     def test_kirikiri_stage_excludes_dll(self) -> None:
         from galport.staging import stage_kirikiri

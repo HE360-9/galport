@@ -36,8 +36,13 @@ class BackendRegistryTests(unittest.TestCase):
         self.assertTrue(get_backend("renpy").can_build)
         self.assertTrue(get_backend("nscripter").can_stage)
         self.assertTrue(get_backend("kirikiri").can_stage)
+        self.assertTrue(get_backend("artemis").can_stage)
+        self.assertEqual(get_backend("artemis").route_id, "tyranor-next")
         self.assertIsNone(get_backend("unknown"))
-        self.assertEqual(set(all_backends()), {"renpy", "nscripter", "kirikiri"})
+        self.assertTrue(
+            {"renpy", "nscripter", "kirikiri", "siglus", "catsystem2"}
+            <= set(all_backends())
+        )
 
 
 class RenPyBackendTests(unittest.TestCase):

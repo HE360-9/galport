@@ -13,6 +13,7 @@ from . import __version__
 from .detector import FONT_SUFFIXES
 from .errors import StagingError
 from .models import DetectionResult, PortPlan, StageResult
+from .runtime_catalog import TYRANOR_ENGINES, tyranor_hint
 from .shortcut import ResolvedInput
 
 
@@ -75,22 +76,38 @@ def _is_excluded_dir(name: str) -> bool:
     return any(hint in lower for hint in _EXCLUDED_DIR_HINTS)
 
 
-def _is_excluded_file(path: Path, *, top_level: bool) -> bool:
+def _is_excluded_file(
+    path: Path,
+    *,
+    top_level: bool,
+    preserve_windows_files: bool = False,
+    keep_top_level_txt: bool = False,
+) -> bool:
     lower = path.name.lower()
     if lower in _EXCLUDED_FILE_NAMES:
         return True
-    if path.suffix.lower() in _EXCLUDED_FILE_SUFFIXES:
-        return True
+    suffix = path.suffix.lower()
+    if suffix in _EXCLUDED_FILE_SUFFIXES:
+        preserve = preserve_windows_files and suffix in {".exe", ".dll", ".ocx", ".ax"}
+        if not preserve:
+            return True
     if _SAVE_FILE_RE.match(lower):
         return True
     # Top-level text files are almost always readmes; NScripter scripts are
     # 0.txt/00.txt. Text files inside data directories are kept.
-    if top_level and path.suffix.lower() == ".txt" and lower not in {"0.txt", "00.txt"}:
+    if (
+        top_level
+        and suffix == ".txt"
+        and not keep_top_level_txt
+        and lower not in {"0.txt", "00.txt"}
+    ):
         return True
     return False
 
 
-def _ignore_factory():
+def _ignore_factory(
+    *, preserve_windows_files: bool = False, keep_top_level_txt: bool = False
+):
     def _ignore(directory: str, names: list[str]) -> set[str]:
         directory_path = Path(directory)
         ignored: set[str] = set()
@@ -99,7 +116,12 @@ def _ignore_factory():
             if path.is_dir():
                 if _is_excluded_dir(name):
                     ignored.add(name)
-            elif path.is_file() and _is_excluded_file(path, top_level=False):
+            elif path.is_file() and _is_excluded_file(
+                path,
+                top_level=False,
+                preserve_windows_files=preserve_windows_files,
+                keep_top_level_txt=keep_top_level_txt,
+            ):
                 ignored.add(name)
         return ignored
 
@@ -280,6 +302,72 @@ def _kirikiri_readme(
     return "\n".join(lines)
 
 
+def _tyranor_readme(
+    name: str,
+    detection: DetectionResult,
+    plan: PortPlan,
+    font_source: str | None,
+    warnings: list[str],
+) -> str:
+    hint = tyranor_hint(detection.engine)
+    lines = [
+        "GalPort Tyranor-Next 数据包",
+        "===========================",
+        f"游戏: {name}",
+        f"引擎: {detection.label}" + (f" ({detection.variant})" if detection.variant else ""),
+        f"安卓路线: {plan.title}",
+        "",
+        "这个目录不是单游戏 APK。它包含给 Tyranor-Next 使用的游戏目录；",
+        "GalPort 保留原始 Windows exe/DLL 和顶层引擎数据文件，避免破坏需要",
+        "Winlator 或外置宿主模块的引擎路线。",
+        "",
+        "使用步骤:",
+        "1. 从 https://github.com/SIRENA-Core/Tyranor-Next 安装 Tyranor-Next（GPL-3.0，外部应用）。",
+        "2. 把本目录中的游戏文件夹复制到手机可访问的位置。",
+        "3. 打开 Tyranor-Next，通过 SAF 添加这个游戏目录。",
+        "4. 如果 Tyranor 提示安装外置宿主或 Winlator，按提示安装对应模块。",
+        "5. 启动游戏并确认它识别为正确的引擎。",
+        "",
+        "本引擎提示:",
+        f"- {hint}",
+        "",
+        "测试清单:",
+        "- 启动、标题、序章、选项和退出",
+        "- 中文/日文显示与字体",
+        "- BGM、语音、音效和视频",
+        "- 存读档、后台恢复和触摸输入",
+        "- 低端设备上的启动速度和稳定性",
+        "",
+        "说明:",
+        "- 源目录没有被修改。",
+        "- 已排除存档、日志、旧偏好文件和备份目录。",
+        "- 已保留原始 exe/DLL 和顶层 txt，以便 Winlator 或外置宿主路线继续工作。",
+        "- 不会自动生成 Tyranor 宿主 APK、Winlator 或单游戏 APK。",
+        "- 外部运行时的兼容性必须用真实游戏和真实设备测试。",
+        "- 这个数据包不能替代游戏、字体、音乐、语音或汉化的授权。",
+    ]
+    if font_source:
+        lines.append(f"- 未改动原字体；发现字体: {font_source}")
+    else:
+        lines.append("- 未自动生成 default.ttf；保留原游戏字体文件。")
+    if warnings:
+        lines.append("")
+        lines.append("警告:")
+        for warning in warnings:
+            lines.append(f"- {warning}")
+    lines.extend(
+        [
+            "",
+            "版权提示:",
+            "- 仅用于你拥有版权或已获移植授权的游戏。",
+            "- 公开分发前必须取得游戏、汉化、字体、音乐和语音的相应授权。",
+            "- Tyranor-Next 是独立的 GPL-3.0 上游项目，GalPort 不分发它。",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def _stage_runtime_data(
     resolved: ResolvedInput,
     detection: DetectionResult,
@@ -289,6 +377,11 @@ def _stage_runtime_data(
     name: str | None = None,
     readme_builder,
     zip_output: bool = False,
+    package_suffix: str = "-Android",
+    readme_name: str = "README_ANDROID.txt",
+    preserve_windows_files: bool = False,
+    keep_top_level_txt: bool = False,
+    prepare_font: bool = True,
 ) -> StageResult:
     """Copy game data into a clean runtime folder.
 
@@ -309,9 +402,9 @@ def _stage_runtime_data(
         raise StagingError(f"输出路径不是目录: {output_path}")
 
     game_name = _sanitize_name(name) if name else _default_game_name(resolved)
-    package_dir = output_path / f"{game_name}-Android"
+    package_dir = output_path / f"{game_name}{package_suffix}"
     game_dir = package_dir / game_name
-    archive_path = output_path / f"{game_name}-Android.zip"
+    archive_path = output_path / f"{game_name}{package_suffix}.zip"
     if package_dir.exists():
         raise StagingError(
             f"输出包已存在: {package_dir}\n"
@@ -329,7 +422,10 @@ def _stage_runtime_data(
     font = _pick_font(root)
     skipped_dirs: list[str] = []
     stage_warnings: list[str] = []
-    ignore = _ignore_factory()
+    ignore = _ignore_factory(
+        preserve_windows_files=preserve_windows_files,
+        keep_top_level_txt=keep_top_level_txt,
+    )
 
     try:
         for entry in sorted(root.iterdir(), key=lambda p: p.name.lower()):
@@ -339,21 +435,27 @@ def _stage_runtime_data(
                     continue
                 shutil.copytree(entry, game_dir / entry.name, ignore=ignore)
             elif entry.is_file():
-                if _is_excluded_file(entry, top_level=True):
+                if _is_excluded_file(
+                    entry,
+                    top_level=True,
+                    preserve_windows_files=preserve_windows_files,
+                    keep_top_level_txt=keep_top_level_txt,
+                ):
                     continue
                 shutil.copy2(entry, game_dir / entry.name)
     except OSError as exc:
         raise StagingError(f"复制游戏数据失败: {exc}") from exc
 
-    # The Android runtime expects a default.ttf. Prefer an existing one;
-    # otherwise synthesize it from the first available font file.
+    # NScripter/ONScripter wants a default.ttf. Other runtime routes may keep
+    # the original font files untouched.
     target_has_default = any(
         p.name.lower() == "default.ttf" for p in game_dir.iterdir() if p.is_file()
     )
-    font_source: str | None = None
+    font_source = _relative(font, root) if font is not None else None
     font_target: str | None = None
-    if font is not None:
-        font_source = _relative(font, root)
+    if not prepare_font:
+        pass
+    elif font is not None:
         if not target_has_default:
             try:
                 shutil.copy2(font, game_dir / "default.ttf")
@@ -382,7 +484,7 @@ def _stage_runtime_data(
 
     warnings = _unique(list(plan.warnings) + stage_warnings)
     readme = readme_builder(game_name, detection, plan, font_source, warnings)
-    (package_dir / "README_ANDROID.txt").write_text(readme, encoding="utf-8")
+    (package_dir / readme_name).write_text(readme, encoding="utf-8")
     manifest = {
         "tool": "GalPort",
         "version": __version__,
@@ -471,7 +573,7 @@ def stage_game(
     if readme_builder is None or not plan.can_stage:
         raise StagingError(
             f"当前引擎 {detection.label} 还没有可用的数据打包后端；"
-            "目前支持 NScripter 和 KiriKiri 的运行时数据目录。"
+            "NScripter/KiriKiri 走运行时数据目录，Tyranor-Next 引擎走对应的导出函数。"
         )
     return _stage_runtime_data(
         resolved,
@@ -506,6 +608,50 @@ def stage_nscripter(
         name=name,
         rights_ok=rights_ok,
         zip_output=zip_output,
+    )
+
+
+def stage_tyranor(
+    resolved: ResolvedInput,
+    detection: DetectionResult,
+    plan: PortPlan,
+    output_root: str | Path,
+    *,
+    name: str | None = None,
+    rights_ok: bool = False,
+    zip_output: bool = False,
+) -> StageResult:
+    """Create a Tyranor-Next import package.
+
+    Windows exe/DLL and top-level engine data files are preserved because some
+    Tyranor engines use Winlator or external host modules. Saves, backups and
+    logs are still excluded. The package is a data folder, not an APK.
+    """
+
+    if not rights_ok:
+        raise StagingError(
+            "需要确认移植授权：请加上 --ack-rights，并确认你有权移植这个游戏。"
+        )
+    if detection.engine not in TYRANOR_ENGINES:
+        raise StagingError(
+            f"{detection.label} 没有 Tyranor-Next 数据包路线；"
+            "请先确认它是否在该引擎的支持列表中。"
+        )
+    if not plan.can_stage:
+        raise StagingError("当前路线没有可用的 Tyranor-Next 数据打包能力。")
+    return _stage_runtime_data(
+        resolved,
+        detection,
+        plan,
+        output_root,
+        name=name,
+        readme_builder=_tyranor_readme,
+        zip_output=zip_output,
+        package_suffix="-Tyranor",
+        readme_name="README_TYRANOR.txt",
+        preserve_windows_files=True,
+        keep_top_level_txt=True,
+        prepare_font=False,
     )
 
 

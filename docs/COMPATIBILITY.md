@@ -1,7 +1,8 @@
 # Multi-engine Runtime Catalog
 
-GalPort v0.5 adds a runtime catalog instead of pretending that every PC
-Galgame can be converted by one algorithm. The catalog is exposed by:
+GalPort v0.5 added a runtime catalog instead of pretending that every PC
+Galgame can be converted by one algorithm. v0.6 adds Tyranor data packages for
+the fallback engines. The catalog is exposed by:
 
 ```powershell
 python -m galport engines
@@ -72,8 +73,10 @@ Important limits:
 - It requires Android 8+ and an arm64 device.
 - Some engines require additional host APKs or Winlator; those are separate
   components and their compatibility must be tested separately.
-- GalPort v0.5 only detects these engines and gives the runtime/import route.
-  It does **not** generate a Tyranor data package or APK for them yet.
+- GalPort v0.6 can generate a **Tyranor data package** for these engines with
+  `galport prepare`. It preserves original Windows exe/DLL and top-level engine
+  files while excluding saves, logs and backup directories. It does **not**
+  generate a Tyranor host APK or a single-game APK.
 - The signatures come from Tyranor-Next's public compatibility table,
   but the GalPort implementation and its tests only prove that the signatures
   are recognized. They do not prove that a real retail game runs on a device.
@@ -82,6 +85,34 @@ Important limits:
   and test the particular game version.
 
 Reference: [Tyranor-Next README / supported-engine table](https://github.com/SIRENA-Core/Tyranor-Next#支持范围).
+
+## Tyranor data package
+
+```powershell
+python -m galport prepare "D:\Games\SomeArtemisGame" `
+  --output "E:\项目\tyranor-out" `
+  --zip `
+  --ack-rights
+```
+
+Output shape:
+
+```text
+tyranor-out\
+├─ SomeArtemisGame-Tyranor\
+│  ├─ README_TYRANOR.txt
+│  ├─ manifest.json
+│  └─ SomeArtemisGame\
+│     ├─ system.ini
+│     ├─ data.pfs
+│     └─ ...
+└─ SomeArtemisGame-Tyranor.zip
+```
+
+The importer does not create `default.ttf` for Tyranor routes, so original
+font files remain untouched. Windows exe/DLL and top-level `.txt` files are
+kept because some engines need Winlator or external host modules. Saves,
+backups and logs are still excluded.
 
 ## LiveMaker
 
@@ -98,7 +129,7 @@ real runtime appears, this can be re-evaluated.
 - DRM / online-verification / anti-tamper games
 - Games that cannot be legally packaged or redistributed
 - Engines not listed above
-- Tyranor-Next engine families that GalPort v0.5 does not detect yet:
+- Tyranor-Next engine families that GalPort does not detect yet:
   SoftPAL, MAGES., RPG Maker XP/VX/VX Ace, EasyRPG, VN, PSP, and UK2/PC-98
 
 The last group is deliberately listed: even the external Tyranor-Next runtime

@@ -94,12 +94,13 @@ def format_scan(result: ScanResult) -> str:
 
 
 def format_stage(result: StageResult) -> str:
+    is_tyranor = result.route_id == "tyranor-next"
     lines = [
-        "GalPort - 安卓数据目录已生成",
+        "GalPort - Tyranor-Next 数据包已生成" if is_tyranor else "GalPort - 安卓数据目录已生成",
         "=" * 56,
         f"游戏名: {result.name}",
         f"输出根目录: {result.output_root}",
-        f"安卓游戏目录: {result.game_dir}",
+        f"游戏目录: {result.game_dir}" if is_tyranor else f"安卓游戏目录: {result.game_dir}",
         f"引擎: {result.engine}",
         f"路线: {result.route_id}",
         f"已复制文件: {result.copied_files}",
@@ -125,6 +126,11 @@ def format_stage(result: StageResult) -> str:
         lines.append("下一步: 安装 OnscripterYuri，把上面的安卓游戏目录复制到手机后测试。")
     elif result.engine == "kirikiri":
         lines.append("下一步: 安装 Krkr2，把上面的安卓游戏目录复制到手机后测试。")
+    elif is_tyranor:
+        lines.append(
+            "下一步: 安装 Tyranor-Next，通过 SAF 添加上面的游戏目录；"
+            "部分引擎需要外置宿主 APK 或 Winlator。"
+        )
     else:
         lines.append("下一步: 把上面的安卓游戏目录复制到手机后测试。")
     return "\n".join(lines)

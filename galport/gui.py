@@ -106,7 +106,7 @@ class GalPortApp:
         action_frame.pack(fill="x")
         self.stage_button = ttk.Button(
             action_frame,
-            text="生成安卓数据包",
+            text="生成运行时数据包",
             command=self.stage,
             state="disabled",
         )

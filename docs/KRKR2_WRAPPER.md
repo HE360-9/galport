@@ -53,7 +53,7 @@ Build Krkr2 from source and add a **single-game bootstrap**:
 This is a source-level change, not a repack-only change. It should be a
 separate milestone with real-device regression.
 
-## Acceptance criteria for v0.5
+## Acceptance criteria for the Krkr2 standalone milestone (v0.7)
 
 - A generated Krkr2 single-game APK installs alongside other game APKs.
 - First launch extracts the bundled game and reaches the game title without a

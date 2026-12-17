@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..errors import BuildError
 from ..models import BuildOptions, BuildResult, StageResult
-from ..staging import stage_game
+from ..staging import stage_game, stage_tyranor
 from .base import Backend, BackendContext
 
 
@@ -52,3 +52,32 @@ class KiriKiriBackend(RuntimeDataBackend):
     engine = "kirikiri"
     route_id = "krkr2-runtime"
     display_name = "Krkr2"
+
+
+class TyranorBackend(RuntimeDataBackend):
+    """Data packager for engines covered by the Tyranor-Next external app."""
+
+    route_id = "tyranor-next"
+
+    def __init__(self, engine_id: str, display_name: str) -> None:
+        self.engine = engine_id
+        self.display_name = display_name
+
+    def prepare(
+        self,
+        context: BackendContext,
+        output_root: str | Path,
+        *,
+        name: str | None = None,
+        rights_ok: bool = False,
+        zip_output: bool = False,
+    ) -> StageResult:
+        return stage_tyranor(
+            context.resolved,
+            context.detection,
+            context.plan,
+            output_root,
+            name=name,
+            rights_ok=rights_ok,
+            zip_output=zip_output,
+        )

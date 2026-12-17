@@ -126,6 +126,49 @@ class CliTests(unittest.TestCase):
             self.assertEqual(refused.returncode, 2)
             self.assertIn("ack-rights", refused.stderr)
 
+    def test_tyranor_prepare(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root = make_game(
+                base / "ArtemisGame",
+                {
+                    "system.ini": "[Artemis]",
+                    "data.pfs": b"pfs",
+                    "ArtemisGame.exe": b"Artemis",
+                    "engine.dll": b"dll",
+                    "SEEN.TXT": "script",
+                    "save1.sav": b"save",
+                },
+            )
+            output = base / "out"
+            prepare = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "galport",
+                    "prepare",
+                    str(root),
+                    "--output",
+                    str(output),
+                    "--ack-rights",
+                ],
+                cwd=PROJECT_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+            self.assertEqual(prepare.returncode, 0, prepare.stderr)
+            package = output / "ArtemisGame-Tyranor"
+            self.assertTrue((package / "README_TYRANOR.txt").exists())
+            game_dir = package / "ArtemisGame"
+            self.assertTrue((game_dir / "ArtemisGame.exe").exists())
+            self.assertTrue((game_dir / "engine.dll").exists())
+            self.assertTrue((game_dir / "SEEN.TXT").exists())
+            self.assertFalse((game_dir / "save1.sav").exists())
+            self.assertIn("Tyranor-Next", prepare.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

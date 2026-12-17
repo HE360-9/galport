@@ -7,9 +7,11 @@ detector, planner or CLI.
 
 from __future__ import annotations
 
+from ..models import ENGINE_LABELS
+from ..runtime_catalog import TYRANOR_ENGINES
 from .base import Backend, BackendContext, UnsupportedBackend
 from .renpy import RenPyBackend
-from .runtime import KiriKiriBackend, NScripterBackend
+from .runtime import KiriKiriBackend, NScripterBackend, TyranorBackend
 
 _BACKENDS: dict[str, Backend] = {}
 
@@ -36,6 +38,14 @@ def all_backends() -> dict[str, Backend]:
 
 for _backend in (RenPyBackend(), NScripterBackend(), KiriKiriBackend()):
     register_backend(_backend)
+
+for _engine in sorted(TYRANOR_ENGINES):
+    register_backend(
+        TyranorBackend(
+            _engine,
+            f"Tyranor-Next / {ENGINE_LABELS.get(_engine, _engine)}",
+        )
+    )
 
 
 __all__ = [

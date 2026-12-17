@@ -71,6 +71,7 @@ RUNTIMES: dict[str, RuntimeProfile] = {
         notes=(
             "多引擎视觉小说 Android 运行时，GalPort 不内置、不重新分发。"
             "要求 Android 8+ / arm64；部分引擎还需要外置宿主 APK 或 Winlator。"
+            "GalPort v0.6 可生成供其导入的数据包，但不会自动安装或生成 APK。"
         ),
     ),
     "capacitor": RuntimeProfile(
@@ -195,7 +196,7 @@ for _engine in TYRANOR_ENGINES:
     ENGINE_SUPPORT[_engine] = EngineSupport(
         engine=_engine,
         runtime="tyranor-next",
-        packaging="手动导入（无自动打包）",
+        packaging="Tyranor-Next 数据包（手动导入）",
         status="external",
         notes=TYRANOR_HINTS.get(_engine, "Tyranor-Next 外部运行时，兼容性需实测。"),
     )
@@ -251,7 +252,7 @@ def catalog_text() -> str:
             "- GalPort 不内置 Tyranor-Next、Krkr2、OnscripterYuri 或其他第三方运行时。",
             "- Tyranor-Next 采用 GPL-3.0，需要用户从上游安装；它不是 GalPort 的一部分。",
             "- Tyranor-Next 要求 Android 8+ / arm64；部分引擎需要外置宿主 APK 或 Winlator。",
-            "- 外部运行时路线当前只做识别和路线建议，不自动生成 APK。",
+            "- 外部运行时路线可以生成 Tyranor 数据包，但不会自动安装运行时或生成 APK。",
         ]
     )
     return "\n".join(lines)

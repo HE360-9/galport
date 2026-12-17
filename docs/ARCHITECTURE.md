@@ -76,8 +76,10 @@ explicit status (`verified`, `experimental`, `external`, `planned`,
 `source-required`, `unsupported`). Tyranor-Next is an external GPL-3.0
 multi-engine runtime used for engines that GalPort does not package itself.
 The catalog is shown by `galport engines` and the GUI's runtime-catalog menu.
-v0.5 only generates routes for these engines; it does not generate Tyranor
-data packages or APKs.
+v0.6 can generate clean Tyranor data packages through `stage_tyranor()` and
+the corresponding backends, preserving exe/DLL and top-level txt while
+excluding saves/backups. It still does not generate Tyranor host APKs or
+single-game APKs.
 
 ## Backend plugins
 
@@ -114,7 +116,8 @@ hashing.
 - `detector.py`: file signatures, exe marker scanning, confidence and
   ambiguity.
 - `planner.py`: route, steps, tools, effort and warnings per engine.
-- `staging.py`: NScripter/KiriKiri data cleanup, font normalization, README
+- `staging.py`: NScripter/KiriKiri data cleanup, Tyranor data packages,
+  font normalization, README
   and manifest generation.
 - `backends/`: Ren'Py build runner and runtime-data adapters.
 - `standalone.py`: NScripter single-game APK pipeline.
