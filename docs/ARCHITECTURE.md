@@ -1,0 +1,112 @@
+# GalPort Architecture
+
+## Goal
+
+Given a local PC visual-novel game, determine its engine, choose the cheapest
+Android route, and produce a repeatable output without pretending to be a
+generic binary-to-APK translator.
+
+## Pipeline
+
+```text
+input (.lnk / .exe / folder)
+        |
+        v
+shortcut.resolve_input()
+        |
+        v
+detector.detect_game()
+   evidence -> candidates -> confidence
+        |
+        v
+planner.build_plan()
+   engine -> runtime / route / warnings
+        |
+        +------------------------------+
+        |                              |
+        v                              v
+CLI / GUI rendering              staging / build backend
+```
+
+## Design rules
+
+1. **Explainable detection.** Every claim has a file or exe-string evidence
+   item and a weight. No opaque model.
+2. **Engine-specific runtime.** NScripter uses OnscripterYuri, KiriKiri uses
+   Krkr2, Ren'Py uses its official Android build. Engines are not
+   interchangeable.
+3. **Source is read-only.** `scan` never writes. `prepare` writes only to an
+   explicit output directory outside the source tree.
+4. **No DRM bypass.** Protected archives, external Windows plugins and
+   anti-tamper schemes are reported as risks, not cracked.
+5. **Local only.** No telemetry, upload or asset download in v0.1.
+6. **Rights are separate.** The tool can automate work but cannot grant
+   redistribution rights.
+
+## Detection scoring
+
+Each engine is a draft candidate:
+
+```text
+candidate.score = min(1.0, sum(evidence.weight))
+```
+
+Examples:
+
+| Engine | Strong evidence | Weight |
+|---|---|---|
+| Ren'Py | `game/` with `.rpy` | 0.55 |
+| Ren'Py | exe contains `Ren'Py` | 0.35 |
+| NScripter | `arc.nsa` | 0.40 |
+| NScripter | exe contains `NScripter` | 0.45 |
+| KiriKiri | `.xp3` | 0.45 |
+| KiriKiri | exe contains `KiriKiri` | 0.45 |
+| Unity | `Managed/Assembly-CSharp.dll` | 0.45 |
+| Unity | `UnityPlayer.dll` | 0.30 |
+
+The top candidate is selected at `>= 0.35`. If two candidates are both above
+`0.35` and within `0.15`, the result is marked ambiguous.
+
+## Backend model (planned)
+
+The current implementation has engine-specific functions. The planned plugin
+interface is:
+
+```python
+class Backend(Protocol):
+    engine: str
+    route_id: str
+
+    def analyze(self, context: GameContext) -> BackendPlan: ...
+    def prepare(self, context: GameContext) -> PrepareResult: ...
+    def build(self, context: GameContext) -> BuildResult: ...
+```
+
+Backends may support:
+
+- `runtime`: produce a data directory for a general Android runtime
+- `command`: invoke an official build tool (for example Ren'Py)
+- `source-required`: cannot operate on a compiled game
+- `planned` / `unsupported`
+
+## Current implementation
+
+- `shortcut.py`: `.lnk` via Windows Shell COM, plus folder/exe normalization.
+- `detector.py`: file signatures, exe marker scanning, confidence and
+  ambiguity.
+- `planner.py`: route, steps, tools, effort and warnings per engine.
+- `staging.py`: NScripter/KiriKiri data cleanup, font normalization, README
+  and manifest generation.
+- `service.py`: shared scan entry point.
+- `cli.py` / `gui.py`: two front-ends over the same core.
+- `formatting.py`: plain-text renderers.
+
+## What is intentionally not built yet
+
+- Ren'Py build execution
+- Standalone APK wrappers for ONScripter/Krkr2
+- Runtime downloader
+- Asset compression/repacking
+- Automatic Android device testing
+
+These are separate milestones because each needs its own compatibility tests.

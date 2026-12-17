@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from tests.helpers import make_game
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+class CliTests(unittest.TestCase):
+    def test_scan_json_and_prepare(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            root = make_game(
+                base / "game",
+                {
+                    "arc.nsa": b"nsa",
+                    "0.txt": "script",
+                    "Tsukihime.exe": b"NScripter Version 2.61",
+                    "微软简楷体.TTF": b"font",
+                    "bgm/01.wav": b"wav",
+                },
+            )
+            scan = subprocess.run(
+                [sys.executable, "-m", "galport", "scan", str(root), "--json"],
+                cwd=PROJECT_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+            self.assertEqual(scan.returncode, 0, scan.stderr)
+            payload = json.loads(scan.stdout)
+            self.assertEqual(payload["detection"]["engine"], "nscripter")
+
+            output = base / "out"
+            prepare = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "galport",
+                    "prepare",
+                    str(root),
+                    "--output",
+                    str(output),
+                    "--ack-rights",
+                ],
+                cwd=PROJECT_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+            self.assertEqual(prepare.returncode, 0, prepare.stderr)
+            self.assertTrue((output / "Tsukihime-Android" / "Tsukihime" / "default.ttf").exists())
+
+            refused = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "galport",
+                    "prepare",
+                    str(root),
+                    "--output",
+                    str(base / "out2"),
+                ],
+                cwd=PROJECT_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+            self.assertEqual(refused.returncode, 2)
+            self.assertIn("ack-rights", refused.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

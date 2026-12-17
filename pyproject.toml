@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "galport"
+version = "0.1.0"
+description = "Detect PC visual-novel engines and prepare Android port routes"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "GalPort contributors" }]
+keywords = ["galgame", "visual-novel", "android", "porting", "nscripter", "kirikiri", "renpy"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Environment :: Win32 (MS Windows)",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Games/Entertainment",
+  "Topic :: Software Development :: Build Tools",
+]
+
+[project.scripts]
+galport = "galport.cli:main"
+
+[tool.setuptools]
+packages = ["galport"]
+
+[tool.setuptools.package-data]
+galport = ["py.typed"]

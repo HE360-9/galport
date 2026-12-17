@@ -1,0 +1,183 @@
+"""Data models shared by the detector, planner, CLI and GUI."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+
+ENGINE_LABELS: dict[str, str] = {
+    "renpy": "Ren'Py",
+    "nscripter": "NScripter / ONScripter",
+    "kirikiri": "KiriKiri",
+    "tyrano": "TyranoScript",
+    "unity": "Unity",
+    "rpgmaker": "RPG Maker MV/MZ",
+    "unknown": "未知引擎",
+}
+
+ENGINE_ORDER: tuple[str, ...] = (
+    "renpy",
+    "nscripter",
+    "kirikiri",
+    "tyrano",
+    "unity",
+    "rpgmaker",
+)
+
+
+@dataclass(frozen=True)
+class EngineEvidence:
+    """One piece of evidence that contributed to an engine score."""
+
+    code: str
+    label: str
+    weight: float
+    detail: str
+    kind: str = "file"
+
+    def to_dict(self) -> dict:
+        return {
+            "code": self.code,
+            "label": self.label,
+            "weight": round(self.weight, 2),
+            "detail": self.detail,
+            "kind": self.kind,
+        }
+
+
+@dataclass
+class EngineCandidate:
+    """A scored engine hypothesis."""
+
+    engine: str
+    score: float
+    evidence: list[EngineEvidence] = field(default_factory=list)
+    variant: str | None = None
+
+    @property
+    def label(self) -> str:
+        return ENGINE_LABELS.get(self.engine, self.engine)
+
+    def to_dict(self) -> dict:
+        return {
+            "engine": self.engine,
+            "label": self.label,
+            "confidence": round(self.score, 2),
+            "variant": self.variant,
+            "evidence": [e.to_dict() for e in self.evidence],
+        }
+
+
+@dataclass
+class DetectionResult:
+    """Result of scanning a game directory."""
+
+    input_path: str
+    root: str
+    engine: str
+    variant: str | None
+    confidence: float
+    evidence: list[EngineEvidence] = field(default_factory=list)
+    candidates: list[EngineCandidate] = field(default_factory=list)
+    ambiguous: bool = False
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def label(self) -> str:
+        return ENGINE_LABELS.get(self.engine, self.engine)
+
+    def to_dict(self) -> dict:
+        return {
+            "input": self.input_path,
+            "root": self.root,
+            "engine": self.engine,
+            "label": self.label,
+            "variant": self.variant,
+            "confidence": round(self.confidence, 2),
+            "ambiguous": self.ambiguous,
+            "warnings": list(self.warnings),
+            "evidence": [e.to_dict() for e in self.evidence],
+            "candidates": [c.to_dict() for c in self.candidates],
+        }
+
+
+@dataclass
+class PortPlan:
+    """Human-readable and machine-readable Android route for a game."""
+
+    route_id: str
+    title: str
+    runtime: str
+    summary: str
+    effort: str
+    build_support: str
+    standalone: str
+    can_stage: bool
+    steps: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    required_tools: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "route_id": self.route_id,
+            "title": self.title,
+            "runtime": self.runtime,
+            "summary": self.summary,
+            "effort": self.effort,
+            "build_support": self.build_support,
+            "standalone": self.standalone,
+            "can_stage": self.can_stage,
+            "required_tools": list(self.required_tools),
+            "steps": list(self.steps),
+            "warnings": list(self.warnings),
+        }
+
+
+@dataclass
+class ScanResult:
+    """Everything produced by scanning one input path."""
+
+    input_path: str
+    resolved_target: str
+    root: str
+    detection: DetectionResult
+    plan: PortPlan
+
+    def to_dict(self) -> dict:
+        return {
+            "input": self.input_path,
+            "resolved_target": self.resolved_target,
+            "root": self.root,
+            "detection": self.detection.to_dict(),
+            "plan": self.plan.to_dict(),
+        }
+
+
+@dataclass
+class StageResult:
+    """Result of creating an Android-friendly data directory."""
+
+    name: str
+    output_root: str
+    game_dir: str
+    engine: str
+    route_id: str
+    copied_files: int
+    copied_bytes: int
+    font_source: str | None
+    font_target: str | None
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "name": self.name,
+            "output_root": self.output_root,
+            "game_dir": self.game_dir,
+            "engine": self.engine,
+            "route_id": self.route_id,
+            "copied_files": self.copied_files,
+            "copied_bytes": self.copied_bytes,
+            "font_source": self.font_source,
+            "font_target": self.font_target,
+            "warnings": list(self.warnings),
+        }
