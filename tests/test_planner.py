@@ -40,6 +40,21 @@ class PlannerTests(unittest.TestCase):
         self.assertTrue(result.plan.can_stage)
         self.assertTrue(any("DLL" in warning for warning in result.plan.warnings))
 
+    def test_kirikiri_nested_plugin_and_package_diagnostics(self) -> None:
+        result = self._scan(
+            {
+                "patch.xp3": b"patch",
+                "startup.tjs": "start",
+                "plugin/foo.dll": b"dll",
+                "plugin/bar.so": b"so",
+            }
+        )
+        self.assertEqual(result.plan.route_id, "krkr2-runtime")
+        joined = "\n".join(result.plan.warnings)
+        self.assertIn("foo.dll", joined)
+        self.assertIn(".so", joined)
+        self.assertIn("data.xp3", joined)
+
     def test_renpy_route(self) -> None:
         result = self._scan(
             {

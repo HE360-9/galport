@@ -166,6 +166,9 @@ class StageResult:
     copied_bytes: int
     font_source: str | None
     font_target: str | None
+    archive_path: str | None = None
+    archive_bytes: int | None = None
+    archive_sha256: str | None = None
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
@@ -179,6 +182,9 @@ class StageResult:
             "copied_bytes": self.copied_bytes,
             "font_source": self.font_source,
             "font_target": self.font_target,
+            "archive_path": self.archive_path,
+            "archive_bytes": self.archive_bytes,
+            "archive_sha256": self.archive_sha256,
             "warnings": list(self.warnings),
         }
 

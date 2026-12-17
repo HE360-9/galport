@@ -47,6 +47,7 @@ class Backend(ABC):
         *,
         name: str | None = None,
         rights_ok: bool = False,
+        zip_output: bool = False,
     ) -> StageResult:
         """Create an Android runtime data directory."""
 
@@ -68,6 +69,7 @@ class UnsupportedBackend(Backend):
         *,
         name: str | None = None,
         rights_ok: bool = False,
+        zip_output: bool = False,
     ) -> StageResult:
         raise StagingError(f"{self.display_name} 还没有数据打包后端。")
 

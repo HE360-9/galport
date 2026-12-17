@@ -91,6 +91,7 @@ class CliTests(unittest.TestCase):
                     str(root),
                     "--output",
                     str(output),
+                    "--zip",
                     "--ack-rights",
                 ],
                 cwd=PROJECT_ROOT,
@@ -102,6 +103,8 @@ class CliTests(unittest.TestCase):
             )
             self.assertEqual(prepare.returncode, 0, prepare.stderr)
             self.assertTrue((output / "Tsukihime-Android" / "Tsukihime" / "default.ttf").exists())
+            self.assertTrue((output / "Tsukihime-Android.zip").exists())
+            self.assertTrue((output / "Tsukihime-Android.zip.sha256").exists())
 
             refused = subprocess.run(
                 [

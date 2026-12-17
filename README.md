@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.2.0 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.3.0 Alpha）
 
 GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快捷方式，自动判断它使用什么引擎，然后选择最省钱、最现实的 Android 路线，并尽可能把下一步做成可重复的工作流。
 
@@ -10,17 +10,17 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.2 状态 |
+| 引擎 | 识别 | Android 路线 | v0.3 状态 |
 |---|---|---|---|
-| Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ 可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
+| Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 可生成清理后的安卓数据目录 |
-| KiriKiri | ✅ | Krkr2 运行时 | ✅ 可生成清理后的安卓数据目录；Windows DLL 会排除并提示 |
+| KiriKiri | ✅ | Krkr2 运行时 | ✅ 可生成清理后的安卓数据目录；诊断嵌套 DLL/SO 和 data.xp3 缺失 |
 | TyranoScript | ✅ | Capacitor / WebView | 路线规划 |
 | Unity | ✅ | Unity Android Build Support | 仅能操作有源码的工程 |
 | RPG Maker MV/MZ | ✅ | WebView / Capacitor | 路线规划 |
 | 未知引擎 | — | 人工审计 | 不猜测、不强行转译 |
 
-已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。打包流程已实际生成过 376.1 MB 的 NScripter Android 数据目录并清理。
+已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。打包流程已实际生成过 376.1 MB 的 NScripter Android 数据目录并清理。v0.3 又为运行时数据加入了可选 ZIP + SHA256 导出和 GUI 内的 Ren'Py 构建控件。
 
 ## 快速开始
 
@@ -76,6 +76,7 @@ python -m galport scan "..." --save-plan "E:\项目\port-plan.json"
 ```powershell
 python -m galport prepare "C:\Users\ASUS\Desktop\Tsukihime.lnk" `
   --output "E:\项目\galport-out" `
+  --zip `
   --ack-rights
 ```
 
@@ -84,6 +85,7 @@ KiriKiri 也一样：
 ```powershell
 python -m galport prepare "D:\Games\SomeKiriGame" `
   --output "E:\项目\galport-out" `
+  --zip `
   --ack-rights
 ```
 
@@ -91,16 +93,18 @@ python -m galport prepare "D:\Games\SomeKiriGame" `
 
 ```text
 E:\项目\galport-out\
-└─ Tsukihime-Android\
-   ├─ README_ANDROID.txt
-   ├─ manifest.json
-   └─ Tsukihime\
-      ├─ 0.txt
-      ├─ arc.nsa
-      ├─ default.ttf
-      └─ bgm\
-         ├─ 01.wav
-         └─ ...
+├─ Tsukihime-Android\
+│  ├─ README_ANDROID.txt
+│  ├─ manifest.json
+│  └─ Tsukihime\
+│     ├─ 0.txt
+│     ├─ arc.nsa
+│     ├─ default.ttf
+│     └─ bgm\
+│        ├─ 01.wav
+│        └─ ...
+├─ Tsukihime-Android.zip
+└─ Tsukihime-Android.zip.sha256
 ```
 
 `prepare` 的行为：
@@ -113,6 +117,7 @@ E:\项目\galport-out\
 - 跳过 Windows exe/DLL、存档、日志、旧偏好文件、`全CG存档` 和备份目录
 - 把可用字体复制为 `default.ttf`
 - 写入 `README_ANDROID.txt` 和 `manifest.json`
+- 加 `--zip` 时生成 `<游戏名>-Android.zip`、对应 `.sha256` 文件，并把哈希和大小写入结果
 - 生成的是**运行时数据目录**，不是单游戏 APK
 
 后续操作：
@@ -182,9 +187,11 @@ GUI 支持：
 - 分析引擎
 - 查看路线、证据和警告
 - 保存分析 JSON
-- 对 NScripter / KiriKiri 执行“生成安卓数据包”，带授权确认
+- 对 NScripter / KiriKiri 执行“生成安卓数据包”，可选同时生成 ZIP，带授权确认
+- 对 Ren'Py 填写 SDK 目录、输出目录，勾选 AAB / 安装 / 启动 / Dry run 后直接构建
+- 构建或打包在后台线程运行，结果和日志路径追加到文本区
 
-Ren'Py 的 `android_build` 目前通过 CLI 的 `build` 子命令执行；GUI 里的构建按钮是后续项。
+GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用。
 
 ## 后端插件
 
@@ -220,8 +227,7 @@ Ren'Py 的 `android_build` 目前通过 CLI 的 `build` 子命令执行；GUI �
 
 ## 路线图
 
-- **v0.2（当前）**：Ren'Py android_build 执行器；后端插件注册表；NScripter/KiriKiri 数据目录打包
-- **v0.3**：ZIP 输出和校验和；Ren'Py GUI 构建；KiriKiri 插件/加密兼容性诊断
+- **v0.3（当前）**：ZIP + SHA256 导出；Ren'Py GUI 构建；KiriKiri 插件/主包诊断
 - **v0.4**：Onscripter/Krkr2 单游戏 APK 封装；字体/音频体积优化
 - **v0.5**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；更多引擎识别
 - **v0.6**：失败诊断、Android 真机 smoke test、CI

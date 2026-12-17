@@ -27,6 +27,27 @@ def _top_level_fonts(root: Path) -> list[Path]:
     )
 
 
+def _plugin_files(root: Path, suffix: str) -> list[Path]:
+    found: set[Path] = set()
+    try:
+        for path in root.iterdir():
+            if path.is_file() and path.suffix.lower() == suffix:
+                found.add(path)
+    except OSError:
+        pass
+    for directory_name in ("plugin", "plugins", "system"):
+        directory = root / directory_name
+        if not directory.is_dir():
+            continue
+        try:
+            for path in directory.rglob(f"*{suffix}"):
+                if path.is_file():
+                    found.add(path)
+        except OSError:
+            pass
+    return sorted(found, key=lambda p: str(p).lower())
+
+
 def _font_warning(root: Path) -> str | None:
     try:
         names = {p.name.lower() for p in root.iterdir()}
@@ -134,15 +155,45 @@ def _kirikiri_plan(
     resolved: ResolvedInput, detection: DetectionResult
 ) -> PortPlan:
     warnings = list(COMMON_WARNINGS)
+    root = resolved.root
+    dlls = _plugin_files(root, ".dll")
+    so_files = _plugin_files(root, ".so")
     try:
-        dlls = sorted(p.name for p in resolved.root.iterdir() if p.is_file() and p.suffix.lower() == ".dll")
+        xp3s = sorted(
+            (p.name for p in root.iterdir() if p.is_file() and p.suffix.lower() == ".xp3"),
+            key=str.lower,
+        )
     except OSError:
-        dlls = []
+        xp3s = []
+
     if dlls:
+        names = []
+        for path in dlls[:8]:
+            try:
+                names.append(str(path.relative_to(root)))
+            except ValueError:
+                names.append(path.name)
+        suffix = f" 等 {len(dlls)} 个" if len(dlls) > 8 else ""
         warnings.append(
-            "根目录发现 Windows DLL 插件："
-            + ", ".join(dlls[:5])
-            + "。Android 端需要内置对应功能或 ARM 版本，不能直接加载这些 DLL。"
+            f"发现 {len(dlls)} 个 Windows DLL 插件："
+            + ", ".join(names)
+            + suffix
+            + "。Krkr2 不能直接加载 Windows DLL；依赖自定义插件的功能可能缺失，"
+            "需要 Android 替代实现或确认 Krkr2 内置插件已覆盖。"
+        )
+    if so_files:
+        warnings.append(
+            f"发现 {len(so_files)} 个 .so 插件。它们可能是 Android 兼容插件，"
+            "仍需核对 arm64-v8a/armeabi-v7a 架构和 Krkr2 版本。"
+        )
+    if not xp3s:
+        warnings.append(
+            "没有在根目录发现 .xp3 资源包；Krkr2 可能无法读取散装资源，"
+            "请确认游戏完整或补丁是否需要重打包。"
+        )
+    elif not any(name.lower() == "data.xp3" for name in xp3s):
+        warnings.append(
+            "根目录没有 data.xp3 主包；如果启动失败，请确认主资源包的名称或补丁布局。"
         )
     warnings.append(
         "Krkr2 只适用于 KiriKiri 系游戏；不能读取 NScripter 的 0.txt/arc.nsa。"

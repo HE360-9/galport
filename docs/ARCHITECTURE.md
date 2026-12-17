@@ -106,17 +106,18 @@ hashing.
   and manifest generation.
 - `backends/`: Ren'Py build runner and runtime-data adapters.
 - `service.py`: shared scan entry point.
-- `cli.py` / `gui.py`: two front-ends over the same core.
+- `cli.py` / `gui.py`: two front-ends over the same core; the GUI includes
+  Ren'Py build controls and background workers.
 - `formatting.py`: plain-text renderers.
+- Runtime packages can optionally be exported as ZIP with a `.sha256` sidecar.
 
 ## What is intentionally not built yet
 
 - Standalone APK wrappers for ONScripter/Krkr2
-- ZIP/checksum packaging for runtime data
 - Runtime downloader
 - Asset compression/repacking
 - Automatic Android device testing
-- Ren'Py build UI in the GUI
+- Full KiriKiri plugin compatibility detection
 
 These are separate milestones because each needs its own compatibility tests.
 The Ren'Py build runner has mocked and dry-run test coverage; a real build

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -158,6 +159,14 @@ def _relative(path: Path, root: Path) -> str:
         return str(path)
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _nscripter_readme(
     name: str,
     detection: DetectionResult,
@@ -279,6 +288,7 @@ def _stage_runtime_data(
     *,
     name: str | None = None,
     readme_builder,
+    zip_output: bool = False,
 ) -> StageResult:
     """Copy game data into a clean runtime folder.
 
@@ -301,10 +311,16 @@ def _stage_runtime_data(
     game_name = _sanitize_name(name) if name else _default_game_name(resolved)
     package_dir = output_path / f"{game_name}-Android"
     game_dir = package_dir / game_name
+    archive_path = output_path / f"{game_name}-Android.zip"
     if package_dir.exists():
         raise StagingError(
             f"输出包已存在: {package_dir}\n"
             "请换一个输出目录，或手动删除这个生成的目录后重试。"
+        )
+    if zip_output and archive_path.exists():
+        raise StagingError(
+            f"输出压缩包已存在: {archive_path}\n"
+            "请换一个输出目录，或手动删除旧压缩包后重试。"
         )
 
     package_dir.mkdir(parents=True)
@@ -389,6 +405,29 @@ def _stage_runtime_data(
         encoding="utf-8",
     )
 
+    archive_result_path: str | None = None
+    archive_bytes: int | None = None
+    archive_sha256: str | None = None
+    if zip_output:
+        try:
+            shutil.make_archive(
+                str(archive_path.with_suffix("")),
+                "zip",
+                root_dir=str(output_path),
+                base_dir=package_dir.name,
+            )
+        except OSError as exc:
+            raise StagingError(f"生成 ZIP 压缩包失败: {exc}") from exc
+        if not archive_path.exists():
+            raise StagingError(f"ZIP 压缩包没有生成: {archive_path}")
+        archive_result_path = str(archive_path)
+        archive_bytes = archive_path.stat().st_size
+        archive_sha256 = _sha256_file(archive_path)
+        (archive_path.with_name(archive_path.name + ".sha256")).write_text(
+            f"{archive_sha256}  {archive_path.name}\n",
+            encoding="utf-8",
+        )
+
     return StageResult(
         name=game_name,
         output_root=str(output_path),
@@ -399,6 +438,9 @@ def _stage_runtime_data(
         copied_bytes=copied_bytes,
         font_source=font_source,
         font_target=font_target,
+        archive_path=archive_result_path,
+        archive_bytes=archive_bytes,
+        archive_sha256=archive_sha256,
         warnings=warnings,
     )
 
@@ -417,6 +459,7 @@ def stage_game(
     *,
     name: str | None = None,
     rights_ok: bool = False,
+    zip_output: bool = False,
 ) -> StageResult:
     """Stage data for any engine that has a runtime-data backend."""
 
@@ -437,6 +480,7 @@ def stage_game(
         output_root,
         name=name,
         readme_builder=readme_builder,
+        zip_output=zip_output,
     )
 
 
@@ -448,6 +492,7 @@ def stage_nscripter(
     *,
     name: str | None = None,
     rights_ok: bool = False,
+    zip_output: bool = False,
 ) -> StageResult:
     """Backward-compatible wrapper for NScripter staging."""
 
@@ -460,6 +505,7 @@ def stage_nscripter(
         output_root,
         name=name,
         rights_ok=rights_ok,
+        zip_output=zip_output,
     )
 
 
@@ -471,6 +517,7 @@ def stage_kirikiri(
     *,
     name: str | None = None,
     rights_ok: bool = False,
+    zip_output: bool = False,
 ) -> StageResult:
     """Stage KiriKiri data for Krkr2."""
 
@@ -483,4 +530,5 @@ def stage_kirikiri(
         output_root,
         name=name,
         rights_ok=rights_ok,
+        zip_output=zip_output,
     )

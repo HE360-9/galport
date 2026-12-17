@@ -39,7 +39,7 @@ class Backend(ABC):
     can_stage: bool
     can_build: bool
 
-    def prepare(context: BackendContext, output_root, *, name=None, rights_ok=False) -> StageResult: ...
+    def prepare(context: BackendContext, output_root, *, name=None, rights_ok=False, zip_output=False) -> StageResult: ...
     def build(context: BackendContext, options: BuildOptions) -> BuildResult: ...
 ```
 
@@ -53,7 +53,7 @@ class Backend(ABC):
 - `dry_run`
 - `rights_ok`
 
-`StageResult` and `BuildResult` are JSON-serializable models in `galport.models`.
+`StageResult` and `BuildResult` are JSON-serializable models in `galport.models`. When `zip_output=True`, runtime backends also return `archive_path`, `archive_bytes` and `archive_sha256`, and write a `.sha256` sidecar next to the ZIP.
 
 ## Adding a backend
 

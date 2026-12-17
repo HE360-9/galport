@@ -23,6 +23,7 @@ class RuntimeDataBackend(Backend):
         *,
         name: str | None = None,
         rights_ok: bool = False,
+        zip_output: bool = False,
     ) -> StageResult:
         return stage_game(
             context.resolved,
@@ -31,6 +32,7 @@ class RuntimeDataBackend(Backend):
             output_root,
             name=name,
             rights_ok=rights_ok,
+            zip_output=zip_output,
         )
 
     def build(self, context: BackendContext, options: BuildOptions) -> BuildResult:

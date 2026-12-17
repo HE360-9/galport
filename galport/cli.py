@@ -65,6 +65,7 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
         args.output,
         name=args.name,
         rights_ok=args.ack_rights,
+        zip_output=args.zip_output,
     )
     if args.json:
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
@@ -158,6 +159,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="输出根目录（默认: ./galport-out）",
     )
     prepare_parser.add_argument("--name", help="覆盖输出游戏文件夹名")
+    prepare_parser.add_argument(
+        "--zip",
+        dest="zip_output",
+        action="store_true",
+        help="同时生成 <游戏名>-Android.zip 和 .sha256 校验文件",
+    )
     prepare_parser.add_argument(
         "--ack-rights",
         action="store_true",

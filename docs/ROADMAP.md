@@ -11,7 +11,7 @@
 - Unit tests with synthetic fixtures
 - Real-world check on `Tsukihime.lnk` → NScripter 2.61
 
-## v0.2.0 — current: build plugins
+## v0.2.0 — build plugins
 
 - Backend plugin interface and registry
 - Ren'Py official `android_build` runner:
@@ -25,21 +25,23 @@
 - Real NScripter staging verified (376.1 MB, 14 files)
 - Ren'Py build orchestration verified with dry-run and mocked execution
 
+## v0.3.0 — current: packaging convenience
+
+- Optional ZIP archive + SHA256 sidecar for runtime packages
+- Ren'Py build controls in the Tk GUI (SDK, output, AAB/install/launch/dry-run)
+- GUID background build/stage workers
+- KiriKiri diagnostics for top-level and plugin-directory DLL/SO files,
+  missing `.xp3`, and missing `data.xp3`
+- Richer runtime stage results (archive path, bytes, hash)
+
 Acceptance evidence:
 
-- All unit tests pass
-- `Tsukihime.lnk` is detected as NScripter 2.61 with confidence 1.00
-- Actual NScripter staging creates a clean Android data directory
-- `galport build --dry-run` emits the expected Ren'Py commands
-- Mocked build creates a log and recognizes `.apk`/`.aab` artifacts
-
-## v0.3.0 — packaging convenience
-
-- ZIP output and SHA256 checksums for runtime packages
-- Ren'Py build controls in the GUI (SDK path, output, dry-run)
-- KiriKiri plugin/encryption compatibility diagnostics
-- `--verbose` and `--logs-dir`
-- Better Android data package documentation
+- All tests pass
+- ZIP archive contains the expected package tree, and the sidecar hash matches
+- GUI exposes a build button only for a Ren'Py scan
+- KiriKiri plans mention nested Windows plugins, `.so` plugins, and missing
+  package markers
+- Ren'Py dry-run and mocked execution still pass
 
 ## v0.4.0 — one-game APK
 

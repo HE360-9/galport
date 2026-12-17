@@ -108,6 +108,12 @@ def format_stage(result: StageResult) -> str:
         lines.append(f"字体来源: {result.font_source}")
     if result.font_target:
         lines.append(f"安卓字体: {result.font_target}")
+    if result.archive_path:
+        archive_size = (result.archive_bytes or 0) / (1024 * 1024)
+        lines.append(f"ZIP 压缩包: {result.archive_path}")
+        lines.append(f"ZIP 大小: {archive_size:.1f} MB")
+        if result.archive_sha256:
+            lines.append(f"ZIP SHA256: {result.archive_sha256}")
     if result.warnings:
         lines.append("")
         lines.append("警告:")

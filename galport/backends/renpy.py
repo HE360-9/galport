@@ -124,6 +124,7 @@ class RenPyBackend(Backend):
         *,
         name: str | None = None,
         rights_ok: bool = False,
+        zip_output: bool = False,
     ) -> StageResult:
         raise StagingError(
             "Ren'Py 项目不需要 Android 运行时数据目录；请直接构建 APK/AAB。"

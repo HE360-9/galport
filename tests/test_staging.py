@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from galport.detector import detect_game
@@ -75,6 +77,23 @@ class StagingTests(unittest.TestCase):
         self.assertEqual(manifest["engine"], "nscripter")
         self.assertTrue(manifest["rights_acknowledged"])
         self.assertEqual(result.font_source, "微软简楷体.TTF")
+
+    def test_zip_output_and_checksum(self) -> None:
+        result = self._stage(self.base / "outzip", rights_ok=True, zip_output=True)
+        archive = Path(result.archive_path or "")
+        self.assertTrue(archive.exists())
+        self.assertEqual(result.archive_path, str(archive))
+        self.assertGreater(result.archive_bytes or 0, 0)
+        checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+        self.assertEqual(result.archive_sha256, checksum)
+        sidecar = archive.with_name(archive.name + ".sha256")
+        self.assertTrue(sidecar.exists())
+        self.assertIn(checksum, sidecar.read_text(encoding="utf-8"))
+        with zipfile.ZipFile(archive) as zf:
+            names = set(zf.namelist())
+        self.assertIn("Tsukihime-Android/Tsukihime/arc.nsa", names)
+        self.assertIn("Tsukihime-Android/Tsukihime/default.ttf", names)
+        self.assertIn("Tsukihime-Android/manifest.json", names)
 
     def test_requires_rights(self) -> None:
         with self.assertRaises(StagingError):
