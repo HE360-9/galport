@@ -8,7 +8,6 @@
 - CLI: `scan`, `prepare`, `engines`, `gui`
 - Tkinter GUI
 - NScripter and KiriKiri runtime-data staging
-- Unit tests with synthetic fixtures
 - Real-world check on `Tsukihime.lnk` → NScripter 2.61
 
 ## v0.2.0 — build plugins
@@ -21,54 +20,51 @@
   - dry-run mode
   - build log and SHA256 artifact capture
 - CLI `build` command
-- KiriKiri DLL warning and runtime staging
 - Real NScripter staging verified (376.1 MB, 14 files)
-- Ren'Py build orchestration verified with dry-run and mocked execution
 
-## v0.3.0 — current: packaging convenience
+## v0.3.0 — packaging convenience
 
 - Optional ZIP archive + SHA256 sidecar for runtime packages
-- Ren'Py build controls in the Tk GUI (SDK, output, AAB/install/launch/dry-run)
-- GUID background build/stage workers
-- KiriKiri diagnostics for top-level and plugin-directory DLL/SO files,
-  missing `.xp3`, and missing `data.xp3`
-- Richer runtime stage results (archive path, bytes, hash)
+- Ren'Py build controls in the Tk GUI
+- Background build/stage workers
+- KiriKiri diagnostics for DLL/SO plugins and missing package markers
 
-Acceptance evidence:
+## v0.4.0 — current: NScripter standalone APK
 
-- All tests pass
-- ZIP archive contains the expected package tree, and the sidecar hash matches
-- GUI exposes a build button only for a Ren'Py scan
-- KiriKiri plans mention nested Windows plugins, `.so` plugins, and missing
-  package markers
-- Ren'Py dry-run and mocked execution still pass
+- NScripter single-game APK generation from OnscripterYuri runtime:
+  - injected launcher dex
+  - first-run asset extraction with disk-space check and progress UI
+  - generated app label/package/encoding config
+  - local debug signing, zipalign, apksigner verification
+  - SHA256 and build log
+  - `--font` override for old GBK fonts without Unicode cmap
+- CLI `standalone` command
+- GUI "单游戏 APK…" dialog with tool/runtime/output fields
+- Unique Android package per game, so multiple single-game APKs can coexist
+- Real Tsukihime standalone APK built (348.3 MB) and launched on Android 11
+  with ARM translation; Chinese dialogue displayed using a Unicode font
+- Unit tests expanded to standalone helpers
 
-## v0.4.0 — one-game APK
+Research notes for the Krkr2 route are in `docs/KRKR2_WRAPPER.md`.
 
-- ONScripter standalone wrapper (data embedded in APK)
-- Krkr2 standalone wrapper
-- First-run extraction with progress and disk-space check
-- Sign/signature-verification guidance
+## v0.5.0 — Krkr2 standalone
+
+- Fork/patch Krkr2 engine bootstrap for bundled single-game data
+- Build with Android SDK + NDK + Gradle
+- arm64 hardware regression
 - Asset pipeline: BGM WAV → OGG with script reference rewrite
 - Optional font subsetting (with license guard)
 
-Acceptance:
-
-- A self-use APK installs on a clean Android device and starts without a
-  separate runtime app
-- Saves survive background/resume
-- Public distribution remains explicitly blocked by a rights acknowledgment
-
-## v0.5.0 — more engines
+## v0.6.0 — more engines
 
 - TyranoScript → Capacitor backend
 - RPG Maker MV/MZ → Capacitor/WebView backend
 - RPG Maker VX Ace detection and manual route only
 - Plugin compatibility metadata for KiriKiri
 
-## v0.6.0 — workflow hardening
+## v0.7.0 — workflow hardening
 
-- Android SDK/NDK discovery and preflight
+- Android SDK/NDK discovery and preflight (`doctor`)
 - Actionable failure hints from build logs
 - Android emulator/real-device smoke test harness
 - CI for lint and tests

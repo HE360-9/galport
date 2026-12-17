@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -12,11 +13,19 @@ from . import __version__
 from .backends import BackendContext, get_backend
 from .detector import detect_game
 from .errors import BuildError, GalPortError, StagingError
-from .formatting import engine_matrix, format_build, format_scan, format_stage
+from .formatting import (
+    engine_matrix,
+    format_build,
+    format_scan,
+    format_stage,
+    format_standalone,
+)
 from .models import BuildOptions
 from .planner import build_plan
 from .service import scan_game
 from .shortcut import resolve_input
+from .standalone import build_standalone_nscripter
+from .toolchain import discover_toolchain
 
 
 def _configure_stdio() -> None:
@@ -100,6 +109,43 @@ def _cmd_build(args: argparse.Namespace) -> int:
     else:
         print(format_build(result))
     return 0 if result.success else 1
+
+
+def _cmd_standalone(args: argparse.Namespace) -> int:
+    resolved = resolve_input(args.path)
+    detection = detect_game(resolved)
+    plan = build_plan(resolved, detection)
+    tools = discover_toolchain(
+        jdk=args.jdk,
+        android_sdk=args.android_sdk,
+        build_tools=args.build_tools,
+        apktool=args.apktool,
+    )
+    runtime = args.runtime_apk or os.environ.get("GALPORT_ONSYURI_APK")
+    if not runtime:
+        raise BuildError(
+            "未指定 OnscripterYuri 运行时 APK。请使用 --runtime-apk，"
+            "或设置 GALPORT_ONSYURI_APK。"
+        )
+    result = build_standalone_nscripter(
+        resolved,
+        detection,
+        plan,
+        tools,
+        runtime,
+        args.output,
+        name=args.name,
+        label=args.label,
+        encoding=args.encoding,
+        package_name=args.package_name,
+        font_path=args.font,
+        rights_ok=args.ack_rights,
+    )
+    if args.json:
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(format_standalone(result))
+    return 0
 
 
 def _cmd_gui(_: argparse.Namespace) -> int:
@@ -215,6 +261,56 @@ def build_parser() -> argparse.ArgumentParser:
     )
     build_parser.add_argument("--json", action="store_true", help="输出 JSON")
     build_parser.set_defaults(func=_cmd_build)
+
+    standalone_parser = sub.add_parser(
+        "standalone",
+        help="把 NScripter 游戏封装成独立 APK（OnscripterYuri 引擎）",
+        description=(
+            "从 OnscripterYuri 运行时 APK 生成一个单游戏 APK。"
+            "首次启动会从 APK assets 解压游戏数据并启动引擎。"
+            "需要本机 JDK、Android build-tools 和 apktool。"
+        ),
+    )
+    standalone_parser.add_argument("path", help="游戏目录、exe 或 .lnk")
+    standalone_parser.add_argument(
+        "--runtime-apk",
+        help="OnscripterYuri 运行时 APK；也可用环境变量 GALPORT_ONSYURI_APK",
+    )
+    standalone_parser.add_argument(
+        "--output",
+        default="galport-standalone-out",
+        help="输出目录（默认: ./galport-standalone-out）",
+    )
+    standalone_parser.add_argument("--name", help="输出 APK/应用内部名称")
+    standalone_parser.add_argument("--label", help="Android 桌面显示的应用名")
+    standalone_parser.add_argument(
+        "--encoding",
+        default="gbk",
+        choices=["gbk", "sjis", "utf8"],
+        help="NScripter 脚本编码（默认: gbk）",
+    )
+    standalone_parser.add_argument("--package-name", help="Android 包名（默认 com.galport.<slug>）")
+    standalone_parser.add_argument(
+        "--font",
+        help="覆盖 default.ttf 的 Unicode 字体（旧式非 Unicode 中文字体可能显示为方框）",
+    )
+    standalone_parser.add_argument("--jdk", help="JDK 根目录；也可用 GALPORT_JDK / JAVA_HOME")
+    standalone_parser.add_argument(
+        "--android-sdk",
+        help="Android SDK 根目录；也可用 GALPORT_ANDROID_SDK / ANDROID_HOME",
+    )
+    standalone_parser.add_argument(
+        "--build-tools",
+        help="指定 build-tools 目录；也可用 GALPORT_BUILD_TOOLS",
+    )
+    standalone_parser.add_argument("--apktool", help="apktool.jar；也可用 GALPORT_APKTOOL")
+    standalone_parser.add_argument(
+        "--ack-rights",
+        action="store_true",
+        help="确认你拥有该游戏的移植/分发授权",
+    )
+    standalone_parser.add_argument("--json", action="store_true", help="输出 JSON")
+    standalone_parser.set_defaults(func=_cmd_standalone)
 
     gui_parser = sub.add_parser("gui", help="打开 Tkinter 图形界面")
     gui_parser.set_defaults(func=_cmd_gui)

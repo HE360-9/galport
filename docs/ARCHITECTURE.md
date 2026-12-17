@@ -105,6 +105,10 @@ hashing.
 - `staging.py`: NScripter/KiriKiri data cleanup, font normalization, README
   and manifest generation.
 - `backends/`: Ren'Py build runner and runtime-data adapters.
+- `standalone.py`: NScripter single-game APK pipeline.
+- `toolchain.py`: JDK / Android build-tools / apktool discovery.
+- `data/`: injected launcher dex and manifest template.
+- `wrapper/`: Java source for the injected launcher.
 - `service.py`: shared scan entry point.
 - `cli.py` / `gui.py`: two front-ends over the same core; the GUI includes
   Ren'Py build controls and background workers.
@@ -113,12 +117,15 @@ hashing.
 
 ## What is intentionally not built yet
 
-- Standalone APK wrappers for ONScripter/Krkr2
+- Krkr2 standalone APK (source-level bootstrap; research in
+  `docs/KRKR2_WRAPPER.md`)
 - Runtime downloader
 - Asset compression/repacking
 - Automatic Android device testing
 - Full KiriKiri plugin compatibility detection
 
-These are separate milestones because each needs its own compatibility tests.
 The Ren'Py build runner has mocked and dry-run test coverage; a real build
 still requires the user's Ren'Py SDK, RAPT, JDK and Android SDK.
+The NScripter standalone pipeline has been exercised against a real game on an
+Android 11 emulator; Krkr2 needs its own source-level integration and real
+arm64 hardware regression.

@@ -221,6 +221,40 @@ class BuildArtifact:
 
 
 @dataclass
+class StandaloneResult:
+    """Result of building a standalone single-game APK."""
+
+    engine: str
+    route_id: str
+    success: bool
+    package_name: str
+    label: str
+    apk_path: str
+    apk_bytes: int
+    apk_sha256: str
+    log_path: str
+    runtime_apk: str | None = None
+    runtime_sha256: str | None = None
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "engine": self.engine,
+            "route_id": self.route_id,
+            "success": self.success,
+            "package_name": self.package_name,
+            "label": self.label,
+            "apk_path": self.apk_path,
+            "apk_bytes": self.apk_bytes,
+            "apk_sha256": self.apk_sha256,
+            "log_path": self.log_path,
+            "runtime_apk": self.runtime_apk,
+            "runtime_sha256": self.runtime_sha256,
+            "warnings": list(self.warnings),
+        }
+
+
+@dataclass
 class BuildResult:
     """Result of an engine-specific Android build attempt."""
 

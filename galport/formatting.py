@@ -6,7 +6,7 @@ import os
 import shlex
 import subprocess
 
-from .models import BuildResult, ScanResult, StageResult
+from .models import BuildResult, ScanResult, StageResult, StandaloneResult
 
 _BUILD_SUPPORT_LABELS = {
     "command": "命令",
@@ -167,10 +167,32 @@ def format_build(result: BuildResult) -> str:
     return "\n".join(lines)
 
 
+def format_standalone(result: StandaloneResult) -> str:
+    lines = [
+        "GalPort - 单游戏 APK 已生成",
+        "=" * 56,
+        f"引擎: {result.engine}",
+        f"APK: {result.apk_path}",
+        f"大小: {result.apk_bytes / (1024 * 1024):.1f} MB",
+        f"包名: {result.package_name}",
+        f"应用名: {result.label}",
+        f"SHA256: {result.apk_sha256}",
+        f"构建日志: {result.log_path}",
+    ]
+    if result.runtime_apk:
+        lines.append(f"运行时: {result.runtime_apk}")
+    if result.warnings:
+        lines.append("")
+        lines.append("警告:")
+        for warning in result.warnings:
+            lines.append(f"  ! {warning}")
+    return "\n".join(lines)
+
+
 def engine_matrix() -> str:
     rows = [
         ("Ren'Py", "Ren'Py 官方 Android 构建", "稳定", "自动命令"),
-        ("NScripter", "OnscripterYuri 运行时", "可用", "生成安卓数据目录"),
+        ("NScripter", "OnscripterYuri 运行时", "可用", "数据目录 / 单 APK"),
         ("KiriKiri", "Krkr2 运行时", "可用", "生成安卓数据目录"),
         ("TyranoScript", "Capacitor/WebView", "规划中", "封装"),
         ("Unity", "Unity Android Build Support", "需源码", "手动/命令"),

@@ -122,6 +122,10 @@ def _nscripter_plan(
     warnings.append(
         "Android ONScripter 不是 Windows 模拟器，不能调用外部 exe、Windows DLL 或系统 shell。"
     )
+    warnings.append(
+        "旧式 GBK 字体可能没有 Unicode cmap（Android 上会显示方框）；"
+        "单 APK 封装时可用 --font 指定 Unicode 中文字体。"
+    )
     return PortPlan(
         route_id="onscripter-yuri",
         title="OnscripterYuri 运行时",
@@ -132,16 +136,18 @@ def _nscripter_plan(
         ),
         effort="低",
         build_support="runtime",
-        standalone="需额外封装（规划中）",
+        standalone="支持（OnscripterYuri 单游戏 APK）",
         can_stage=True,
         required_tools=[
             "OnscripterYuri Android APK",
             "手机和文件传输方式（USB / adb / 云盘均可）",
             "可选：一台低端 Android 真机做回归",
+            "单 APK：JDK、Android build-tools、apktool",
         ],
         steps=[
             "先运行 galport prepare 生成清理过的安卓数据目录（不改源目录）。",
-            "在手机安装 OnscripterYuri。",
+            "可选：运行 galport standalone 生成单游戏 APK；需要 JDK、Android build-tools、apktool 和 OnscripterYuri APK。",
+            "在手机安装 OnscripterYuri（或在手机上直接安装 standalone APK）。",
             "把生成的游戏文件夹复制到手机 Download/ONS 下的一个子目录。",
             "打开 OnscripterYuri，用 SAF 选择游戏文件夹的上一级，再点游戏图标启动。",
             "应用内编码选 GBK；本作是 4:3，建议关闭拉伸全屏；开启 scoped savedir。",

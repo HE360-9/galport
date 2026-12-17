@@ -7,6 +7,8 @@ build/
 dist/
 .galport-out/
 galport-out/
+galport-standalone-out/
+galport-build-out/
 out/
 release/
 *.log

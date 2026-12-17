@@ -14,11 +14,13 @@ from . import __version__
 from .backends import BackendContext, get_backend
 from .detector import detect_game
 from .errors import GalPortError
-from .formatting import format_build, format_scan, format_stage
+from .formatting import format_build, format_scan, format_stage, format_standalone
 from .models import BuildOptions
 from .planner import build_plan
 from .service import scan_game
 from .shortcut import resolve_input
+from .standalone import build_standalone_nscripter
+from .toolchain import discover_toolchain
 
 
 class GalPortApp:
@@ -95,6 +97,13 @@ class GalPortApp:
             state="disabled",
         )
         self.stage_button.pack(side="left")
+        self.standalone_button = ttk.Button(
+            action_frame,
+            text="单游戏 APK…",
+            command=self.open_standalone,
+            state="disabled",
+        )
+        self.standalone_button.pack(side="left", padx=(6, 0))
         ttk.Checkbutton(
             action_frame,
             text="同时生成 ZIP",
@@ -184,12 +193,16 @@ class GalPortApp:
     def _refresh_buttons(self) -> None:
         stage_state = "normal"
         build_state = "normal"
+        standalone_state = "normal"
         if self._busy or self._scan is None:
             stage_state = "disabled"
             build_state = "disabled"
+            standalone_state = "disabled"
         else:
             if not self._scan.plan.can_stage:
                 stage_state = "disabled"
+            if self._scan.detection.engine != "nscripter":
+                standalone_state = "disabled"
             backend = get_backend(self._scan.detection.engine)
             if (
                 self._scan.detection.engine != "renpy"
@@ -199,6 +212,7 @@ class GalPortApp:
                 build_state = "disabled"
         self.stage_button.configure(state=stage_state)
         self.build_button.configure(state=build_state)
+        self.standalone_button.configure(state=standalone_state)
 
     def choose_folder(self) -> None:
         directory = filedialog.askdirectory(title="选择游戏目录")
@@ -378,6 +392,30 @@ class GalPortApp:
         else:
             messagebox.showerror("生成失败", f"{type(exc).__name__}: {exc}")
 
+    def open_standalone(self) -> None:
+        result = self._ensure_scan()
+        if result is None or self._busy:
+            return
+        if result.detection.engine != "nscripter":
+            messagebox.showinfo(
+                "提示", "单游戏 APK 目前只支持 NScripter / OnscripterYuri。"
+            )
+            return
+        StandaloneDialog(
+            self.root,
+            result,
+            self.path_var.get().strip(),
+            self._standalone_done,
+        )
+
+    def _standalone_done(self, result) -> None:
+        self._append_text("\n\n" + "=" * 56 + "\n" + format_standalone(result))
+        self.status_var.set(f"单游戏 APK 已生成: {result.apk_path}")
+        messagebox.showinfo(
+            "完成",
+            f"单游戏 APK 已生成:\n{result.apk_path}\n\n包名: {result.package_name}",
+        )
+
     def build_renpy(self) -> None:
         result = self._ensure_scan()
         if result is None or self._busy:
@@ -472,6 +510,219 @@ class GalPortApp:
             messagebox.showerror("构建失败", str(exc))
         else:
             messagebox.showerror("构建失败", f"{type(exc).__name__}: {exc}")
+
+
+class StandaloneDialog(tk.Toplevel):
+    """Modal dialog for packaging a single-game NScripter APK."""
+
+    def __init__(self, parent, scan, source_path, on_success) -> None:
+        super().__init__(parent)
+        self.parent = parent
+        self.scan = scan
+        self.source_path = source_path
+        self.on_success = on_success
+        self._busy = False
+
+        self.title("生成单游戏 APK（OnscripterYuri）")
+        self.transient(parent)
+        self.geometry("820x560")
+        self.minsize(720, 500)
+        self.protocol("WM_DELETE_WINDOW", self.cancel)
+
+        self.runtime_var = tk.StringVar(value=os.environ.get("GALPORT_ONSYURI_APK", ""))
+        self.jdk_var = tk.StringVar(
+            value=os.environ.get("GALPORT_JDK", os.environ.get("JAVA_HOME", ""))
+        )
+        self.android_var = tk.StringVar(
+            value=os.environ.get(
+                "GALPORT_ANDROID_SDK",
+                os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT", "")),
+            )
+        )
+        self.apktool_var = tk.StringVar(value=os.environ.get("GALPORT_APKTOOL", ""))
+        self.output_var = tk.StringVar(
+            value=str(Path.cwd() / "galport-standalone-out")
+        )
+        self.label_var = tk.StringVar(value=Path(scan.root).name)
+        self.encoding_var = tk.StringVar(value="gbk")
+        self.font_var = tk.StringVar()
+        self.package_var = tk.StringVar()
+        self.status_var = tk.StringVar(
+            value="需要 JDK、Android build-tools（apksigner/zipalign）、apktool 和 OnscripterYuri APK。"
+        )
+
+        self._build_ui()
+        self.grab_set()
+
+    def _build_ui(self) -> None:
+        frame = ttk.Frame(self, padding=12)
+        frame.pack(fill="both", expand=True)
+        frame.columnconfigure(1, weight=1)
+
+        ttk.Label(
+            frame,
+            text="工具路径",
+            font=("Microsoft YaHei UI", 11, "bold"),
+        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 6))
+        self._path_row(frame, 1, "运行时 APK", self.runtime_var, "file", [("APK", "*.apk")])
+        self._path_row(frame, 2, "JDK 目录", self.jdk_var, "dir")
+        self._path_row(frame, 3, "Android SDK", self.android_var, "dir")
+        self._path_row(frame, 4, "apktool.jar", self.apktool_var, "file", [("JAR", "*.jar")])
+
+        ttk.Label(
+            frame,
+            text="输出与文本",
+            font=("Microsoft YaHei UI", 11, "bold"),
+        ).grid(row=5, column=0, columnspan=3, sticky="w", pady=(12, 6))
+        self._path_row(frame, 6, "输出目录", self.output_var, "dir")
+        self._entry_row(frame, 7, "应用名", self.label_var)
+        ttk.Label(frame, text="脚本编码").grid(row=8, column=0, sticky="w", pady=3)
+        ttk.Combobox(
+            frame,
+            textvariable=self.encoding_var,
+            values=("gbk", "sjis", "utf8"),
+            state="readonly",
+            width=18,
+        ).grid(row=8, column=1, sticky="w", pady=3)
+        self._path_row(
+            frame,
+            9,
+            "字体（可选）",
+            self.font_var,
+            "file",
+            [("字体", "*.ttf *.otf *.ttc")],
+        )
+        self._entry_row(frame, 10, "包名（可选）", self.package_var)
+
+        ttk.Label(
+            frame,
+            text=(
+                "旧式 GBK 字体在 Android 上可能显示为方框；可在字体栏指定 Unicode "
+                "中文字体（如 simkai.ttf 或 Noto Sans SC）。"
+            ),
+            foreground="#8a4b00",
+            wraplength=760,
+        ).grid(row=11, column=0, columnspan=3, sticky="w", pady=(6, 0))
+
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=12, column=0, columnspan=3, sticky="ew", pady=(14, 0))
+        self.generate_button = ttk.Button(buttons, text="生成 APK", command=self.generate)
+        self.generate_button.pack(side="left")
+        ttk.Button(buttons, text="取消", command=self.cancel).pack(side="left", padx=(8, 0))
+        ttk.Label(frame, textvariable=self.status_var, foreground="#555555").grid(
+            row=13, column=0, columnspan=3, sticky="w", pady=(10, 0)
+        )
+
+    def _path_row(self, frame, row, label, variable, kind, filetypes=None) -> None:
+        ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", pady=3)
+        ttk.Entry(frame, textvariable=variable).grid(
+            row=row, column=1, sticky="ew", pady=3, padx=(6, 6)
+        )
+        ttk.Button(
+            frame,
+            text="浏览",
+            command=lambda v=variable, k=kind, t=filetypes: self._choose(v, k, t),
+        ).grid(row=row, column=2, sticky="w", pady=3)
+
+    def _entry_row(self, frame, row, label, variable) -> None:
+        ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", pady=3)
+        ttk.Entry(frame, textvariable=variable).grid(
+            row=row, column=1, sticky="ew", pady=3, padx=(6, 6)
+        )
+
+    def _choose(self, variable, kind, filetypes=None) -> None:
+        if kind == "dir":
+            selected = filedialog.askdirectory(parent=self)
+        else:
+            selected = filedialog.askopenfilename(
+                parent=self,
+                filetypes=filetypes or [("所有文件", "*.*")],
+            )
+        if selected:
+            variable.set(selected)
+
+    def _set_busy(self, busy: bool) -> None:
+        self._busy = busy
+        self.generate_button.configure(state="disabled" if busy else "normal")
+        self.status_var.set("正在生成 APK，可能需要几分钟…" if busy else self.status_var.get())
+
+    def generate(self) -> None:
+        if self._busy:
+            return
+        required = {
+            "运行时 APK": self.runtime_var.get().strip(),
+            "JDK 目录": self.jdk_var.get().strip(),
+            "Android SDK": self.android_var.get().strip(),
+            "apktool.jar": self.apktool_var.get().strip(),
+            "输出目录": self.output_var.get().strip(),
+        }
+        missing = [name for name, value in required.items() if not value]
+        if missing:
+            messagebox.showinfo("缺少参数", "请填写: " + "、".join(missing))
+            return
+        if not messagebox.askyesno(
+            "确认授权",
+            "请确认你拥有这个游戏的移植/分发授权，并且只用于你本人有权使用的游戏。\n\n继续生成吗？",
+        ):
+            return
+        options = {
+            "runtime_apk": required["运行时 APK"],
+            "jdk": required["JDK 目录"],
+            "android_sdk": required["Android SDK"],
+            "apktool": required["apktool.jar"],
+            "output": required["输出目录"],
+            "label": self.label_var.get().strip(),
+            "encoding": self.encoding_var.get(),
+            "font": self.font_var.get().strip(),
+            "package": self.package_var.get().strip(),
+        }
+        self._set_busy(True)
+        threading.Thread(target=self._worker, args=(options,), daemon=True).start()
+
+    def _worker(self, options: dict) -> None:
+        try:
+            tools = discover_toolchain(
+                jdk=options["jdk"],
+                android_sdk=options["android_sdk"],
+                apktool=options["apktool"],
+            )
+            resolved = resolve_input(self.source_path)
+            result = build_standalone_nscripter(
+                resolved,
+                self.scan.detection,
+                self.scan.plan,
+                tools,
+                options["runtime_apk"],
+                options["output"],
+                label=options["label"] or None,
+                encoding=options["encoding"],
+                package_name=options["package"] or None,
+                font_path=options["font"] or None,
+                rights_ok=True,
+            )
+        except Exception as exc:
+            self.after(0, self._failed, exc)
+            return
+        self.after(0, self._succeeded, result)
+
+    def _succeeded(self, result) -> None:
+        self._busy = False
+        self.destroy()
+        self.on_success(result)
+
+    def _failed(self, exc: Exception) -> None:
+        self._busy = False
+        self.generate_button.configure(state="normal")
+        if isinstance(exc, GalPortError):
+            messagebox.showerror("生成失败", str(exc), parent=self)
+        else:
+            messagebox.showerror("生成失败", f"{type(exc).__name__}: {exc}", parent=self)
+
+    def cancel(self) -> None:
+        if self._busy:
+            messagebox.showinfo("提示", "正在生成 APK，请等待完成。", parent=self)
+            return
+        self.destroy()
 
 
 def launch_gui() -> None:

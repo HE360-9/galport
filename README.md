@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.3.0 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.4.0 Alpha）
 
 GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快捷方式，自动判断它使用什么引擎，然后选择最省钱、最现实的 Android 路线，并尽可能把下一步做成可重复的工作流。
 
@@ -10,17 +10,17 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.3 状态 |
+| 引擎 | 识别 | Android 路线 | v0.4 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
-| NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 可生成清理后的安卓数据目录 |
+| NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
 | KiriKiri | ✅ | Krkr2 运行时 | ✅ 可生成清理后的安卓数据目录；诊断嵌套 DLL/SO 和 data.xp3 缺失 |
 | TyranoScript | ✅ | Capacitor / WebView | 路线规划 |
 | Unity | ✅ | Unity Android Build Support | 仅能操作有源码的工程 |
 | RPG Maker MV/MZ | ✅ | WebView / Capacitor | 路线规划 |
 | 未知引擎 | — | 人工审计 | 不猜测、不强行转译 |
 
-已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。打包流程已实际生成过 376.1 MB 的 NScripter Android 数据目录并清理。v0.3 又为运行时数据加入了可选 ZIP + SHA256 导出和 GUI 内的 Ren'Py 构建控件。
+已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。v0.3 加入了运行时数据 ZIP + SHA256 导出和 GUI 内的 Ren'Py 构建控件。v0.4 已实际生成并验证了《月姬》的 **348.3 MB 单游戏 APK**：在 Android 11 模拟器上安装、首次启动解压、进入 ONScripter 引擎并显示中文对白。
 
 ## 快速开始
 
@@ -175,6 +175,69 @@ python -m galport build "E:\Games\MyRenPyGame" `
 
 如果 SDK、RAPT 或项目 Android 配置缺失，会在执行构建前给出明确错误。
 
+### 4. 生成单游戏 APK（NScripter / OnscripterYuri）
+
+这是 NScripter 的“安装即玩”路线：以 OnscripterYuri 为引擎，把游戏数据放进 APK assets，注入一个启动器 dex；首次启动时由启动器把数据解压到应用专属目录，再启动 ONScripter。
+
+需要准备：
+
+- [OnscripterYuri 0.7.7beta APK](https://github.com/YuriSizuku/OnscripterYuri/releases/tag/v0.7.7beta)（已验证版本）
+- JDK（当前使用 JDK 21）
+- Android build-tools（需要 `apksigner.jar` 和 `zipalign`）
+- [apktool 3.0.3](https://github.com/iBotPeaches/Apktool/releases/tag/v3.0.3) 的 jar
+
+路径可以通过参数或环境变量提供：
+
+```text
+GALPORT_ONSYURI_APK  OnscripterYuri APK
+GALPORT_JDK          JDK 根目录
+GALPORT_ANDROID_SDK  Android SDK 根目录
+GALPORT_APKTOOL      apktool.jar
+```
+
+最小命令：
+
+```powershell
+python -m galport standalone "C:\Users\ASUS\Desktop\Tsukihime.lnk" `
+  --runtime-apk "C:\galport-tools\onsyuri.apk" `
+  --jdk "C:\galport-tools\jdk\jdk-21.0.13.1+2" `
+  --android-sdk "C:\galport-tools\android-sdk" `
+  --apktool "C:\galport-tools\apktool.jar" `
+  --output "C:\galport-tools\standalone-out" `
+  --ack-rights
+```
+
+输出：
+
+```text
+standalone-out\
+├─ Tsukihime-standalone.apk
+├─ Tsukihime-standalone.apk.sha256
+└─ Tsukihime-standalone.log
+```
+
+实现细节：
+
+- 包名默认 `com.galport.<slug>`，可以安装多个不同游戏的单 APK，不会与 OnscripterYuri 原始包冲突。
+- 首次启动会复制游戏数据到 `/Android/data/<包名>/files/game`；数据大小会写进应用配置，并有可用空间检查。
+- 应用名、包名、编码和字体可以覆盖：`--label`、`--package-name`、`--encoding`、`--font`。
+- 使用自动生成的本地调试签名密钥（`~/.galport/standalone.keystore`），只建议自用；公开分发请换正式签名。
+- 旧式 GBK 字体可能没有 Unicode cmap，Android 上会显示为方框。月姬的 `微软简楷体.TTF` 就属于这种情况；实测需要 `--font C:\Windows\Fonts\simkai.ttf` 或 Noto Sans SC 等 Unicode 中文字体。
+- 这一路线只支持 NScripter；Ren'Py 走官方构建，KiriKiri 仍走 Krkr2 数据目录路线。
+
+真实项目验证记录：
+
+- 生成：`Tsukihime-standalone.apk`，348.3 MB，包名 `com.galport.tsukihime`，应用名 `Tsukihime`。
+- 在 Android 11（Google Play x86_64 镜像，启用 ARM 翻译）模拟器上安装、启动成功。
+- 首次启动自动复制 383.2 MB 数据，ONScripter 引擎加载游戏并显示中文对白。
+- 未修改原游戏目录；测试用 APK 未放入仓库。
+
+单游戏 APK 的限制：
+
+- 首次运行有一次数据复制，安装包和复制后的数据都会占用手机空间。
+- 目前仍使用 OnscripterYuri 原始应用图标；`--label` 只改应用名。
+- KiriKiri 的 standalone 封装还未实现，原因和后续方案见 [docs/KRKR2_WRAPPER.md](docs/KRKR2_WRAPPER.md)。
+
 ## 图形界面
 
 ```powershell
@@ -189,9 +252,10 @@ GUI 支持：
 - 保存分析 JSON
 - 对 NScripter / KiriKiri 执行“生成安卓数据包”，可选同时生成 ZIP，带授权确认
 - 对 Ren'Py 填写 SDK 目录、输出目录，勾选 AAB / 安装 / 启动 / Dry run 后直接构建
+- 对 NScripter 打开“单游戏 APK…”对话框，填写运行时、JDK、Android SDK、apktool、输出、字体等参数并生成 APK
 - 构建或打包在后台线程运行，结果和日志路径追加到文本区
 
-GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用。
+GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用；单游戏 APK 按钮只在识别为 NScripter 时启用。
 
 ## 后端插件
 
@@ -227,10 +291,10 @@ GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用。
 
 ## 路线图
 
-- **v0.3（当前）**：ZIP + SHA256 导出；Ren'Py GUI 构建；KiriKiri 插件/主包诊断
-- **v0.4**：Onscripter/Krkr2 单游戏 APK 封装；字体/音频体积优化
-- **v0.5**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；更多引擎识别
-- **v0.6**：失败诊断、Android 真机 smoke test、CI
+- **v0.4（当前）**：NScripter 单游戏 APK；首次解压启动器；字体覆盖；GUI 单 APK 对话框
+- **v0.5**：Krkr2 单游戏 APK（源码级 bootstrap）；音频/字体体积优化
+- **v0.6**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；更多引擎识别
+- **v0.7**：失败诊断、Android 真机 smoke test、CI
 - **长期**：集成运行时下载与固定 SHA256、游戏兼容性数据库、插件兼容性检测
 
 ## 目录结构
@@ -241,7 +305,11 @@ galport/
 │  ├─ detector.py       引擎识别和证据
 │  ├─ planner.py        引擎 → Android 路线
 │  ├─ staging.py        NScripter / KiriKiri 安卓数据目录
+│  ├─ standalone.py     NScripter 单游戏 APK 打包流水线
+│  ├─ toolchain.py      JDK / build-tools / apktool 查找
 │  ├─ backends/         后端插件：Ren'Py / NScripter / KiriKiri
+│  ├─ data/             启动器 dex + manifest 模板
+│  ├─ wrapper/          GalPortLauncher.java 源码
 │  ├─ shortcut.py       .lnk / exe / 文件夹输入解析
 │  ├─ service.py        CLI 和 GUI 共享入口
 │  ├─ formatting.py     文本输出
