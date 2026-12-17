@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
+from .backends import BackendContext, get_backend
 from .detector import detect_game
-from .errors import GalPortError
-from .formatting import engine_matrix, format_scan, format_stage
+from .errors import BuildError, GalPortError, StagingError
+from .formatting import engine_matrix, format_build, format_scan, format_stage
+from .models import BuildOptions
 from .planner import build_plan
 from .service import scan_game
 from .shortcut import resolve_input
-from .staging import stage_game
 
 
 def _configure_stdio() -> None:
@@ -52,10 +53,15 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     resolved = resolve_input(args.path)
     detection = detect_game(resolved)
     plan = build_plan(resolved, detection)
-    result = stage_game(
-        resolved,
-        detection,
-        plan,
+    backend = get_backend(detection.engine)
+    if backend is None or not backend.can_stage:
+        raise StagingError(
+            f"{detection.label} 目前没有运行时数据打包后端；"
+            "目前支持 NScripter 和 KiriKiri。"
+        )
+    context = BackendContext(resolved=resolved, detection=detection, plan=plan)
+    result = backend.prepare(
+        context,
         args.output,
         name=args.name,
         rights_ok=args.ack_rights,
@@ -65,6 +71,34 @@ def _cmd_prepare(args: argparse.Namespace) -> int:
     else:
         print(format_stage(result))
     return 0
+
+
+def _cmd_build(args: argparse.Namespace) -> int:
+    resolved = resolve_input(args.path)
+    detection = detect_game(resolved)
+    plan = build_plan(resolved, detection)
+    backend = get_backend(detection.engine)
+    if backend is None or not backend.can_build:
+        message = f"{detection.label} 目前没有单 APK/AAB 构建后端。"
+        if backend is not None and backend.can_stage:
+            message += " 请使用 galport prepare 生成运行时数据目录。"
+        raise BuildError(message)
+    options = BuildOptions(
+        output_dir=args.output,
+        renpy_sdk=args.renpy_sdk,
+        bundle=args.bundle,
+        install=args.install,
+        launch=args.launch,
+        dry_run=args.dry_run,
+        rights_ok=args.ack_rights,
+    )
+    context = BackendContext(resolved=resolved, detection=detection, plan=plan)
+    result = backend.build(context, options)
+    if args.json:
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(format_build(result))
+    return 0 if result.success else 1
 
 
 def _cmd_gui(_: argparse.Namespace) -> int:
@@ -131,6 +165,49 @@ def build_parser() -> argparse.ArgumentParser:
     )
     prepare_parser.add_argument("--json", action="store_true", help="输出 JSON")
     prepare_parser.set_defaults(func=_cmd_prepare)
+
+    build_parser = sub.add_parser(
+        "build",
+        help="执行 Ren'Py 官方 Android APK/AAB 构建",
+        description=(
+            "调用本机 Ren'Py SDK 的 android_build。需要 SDK 中已安装 RAPT，"
+            "并且项目已经通过 Launcher 的 Android 页面完成 Configure。"
+            "默认会先跑 lint；加 --dry-run 只检查并打印命令。"
+        ),
+    )
+    build_parser.add_argument("path", help="Ren'Py 游戏目录、exe 或 .lnk")
+    build_parser.add_argument(
+        "--output",
+        default="galport-build-out",
+        help="输出目录（默认: ./galport-build-out）",
+    )
+    build_parser.add_argument(
+        "--renpy-sdk",
+        help="Ren'Py SDK 根目录；也可用环境变量 GALPORT_RENPY_SDK",
+    )
+    build_parser.add_argument(
+        "--bundle",
+        action="store_true",
+        help="构建 Android App Bundle (.aab) 而不是通用 APK",
+    )
+    build_parser.add_argument("--install", action="store_true", help="构建后安装到已连接设备")
+    build_parser.add_argument(
+        "--launch",
+        action="store_true",
+        help="构建、安装并启动（通常隐含 --install）",
+    )
+    build_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="只做配置检查并打印命令，不执行构建",
+    )
+    build_parser.add_argument(
+        "--ack-rights",
+        action="store_true",
+        help="确认你拥有该游戏的移植/分发授权",
+    )
+    build_parser.add_argument("--json", action="store_true", help="输出 JSON")
+    build_parser.set_defaults(func=_cmd_build)
 
     gui_parser = sub.add_parser("gui", help="打开 Tkinter 图形界面")
     gui_parser.set_defaults(func=_cmd_gui)

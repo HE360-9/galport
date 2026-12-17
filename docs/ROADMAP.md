@@ -1,32 +1,47 @@
 # GalPort Roadmap
 
-## v0.1.0 — current
+## v0.1.0 — baseline
 
 - Engine detection: Ren'Py, NScripter/ONScripter, KiriKiri, TyranoScript,
   Unity, RPG Maker MV/MZ
 - Evidence, confidence, ambiguity and warnings
 - CLI: `scan`, `prepare`, `engines`, `gui`
 - Tkinter GUI
-- NScripter data staging for OnscripterYuri
-- KiriKiri data staging for Krkr2 (Windows DLLs excluded with warnings)
+- NScripter and KiriKiri runtime-data staging
 - Unit tests with synthetic fixtures
 - Real-world check on `Tsukihime.lnk` → NScripter 2.61
 
-## v0.2.0 — packaging depth
+## v0.2.0 — current: build plugins
 
-- Ren'Py build command runner (dry-run first, then execution)
-- ZIP output and SHA256 checksums
-- KiriKiri compatibility diagnostics for plugin/encryption risks
+- Backend plugin interface and registry
+- Ren'Py official `android_build` runner:
+  - SDK/launcher/RAPT/Android-config preflight
+  - optional lint
+  - APK / AAB / install / launch flags
+  - dry-run mode
+  - build log and SHA256 artifact capture
+- CLI `build` command
+- KiriKiri DLL warning and runtime staging
+- Real NScripter staging verified (376.1 MB, 14 files)
+- Ren'Py build orchestration verified with dry-run and mocked execution
+
+Acceptance evidence:
+
+- All unit tests pass
+- `Tsukihime.lnk` is detected as NScripter 2.61 with confidence 1.00
+- Actual NScripter staging creates a clean Android data directory
+- `galport build --dry-run` emits the expected Ren'Py commands
+- Mocked build creates a log and recognizes `.apk`/`.aab` artifacts
+
+## v0.3.0 — packaging convenience
+
+- ZIP output and SHA256 checksums for runtime packages
+- Ren'Py build controls in the GUI (SDK path, output, dry-run)
+- KiriKiri plugin/encryption compatibility diagnostics
+- `--verbose` and `--logs-dir`
 - Better Android data package documentation
-- CLI `--verbose` and `--logs-dir`
 
-Acceptance:
-
-- Ren'Py dry-run emits the correct `android_build` command for the configured SDK
-- A real KiriKiri stage run reports plugin risks and creates a clean runtime folder
-- All tests plus one real NScripter staging run pass
-
-## v0.3.0 — one-game APK
+## v0.4.0 — one-game APK
 
 - ONScripter standalone wrapper (data embedded in APK)
 - Krkr2 standalone wrapper
@@ -42,17 +57,17 @@ Acceptance:
 - Saves survive background/resume
 - Public distribution remains explicitly blocked by a rights acknowledgment
 
-## v0.4.0 — more engines
+## v0.5.0 — more engines
 
 - TyranoScript → Capacitor backend
 - RPG Maker MV/MZ → Capacitor/WebView backend
 - RPG Maker VX Ace detection and manual route only
 - Plugin compatibility metadata for KiriKiri
 
-## v0.5.0 — workflow hardening
+## v0.6.0 — workflow hardening
 
 - Android SDK/NDK discovery and preflight
-- Build logs and actionable failure hints
+- Actionable failure hints from build logs
 - Android emulator/real-device smoke test harness
 - CI for lint and tests
 - Project config file (`galport.toml`) for repeatable builds

@@ -14,6 +14,47 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class CliTests(unittest.TestCase):
+    def test_build_dry_run(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            sdk = base / "sdk"
+            (sdk / "launcher").mkdir(parents=True)
+            (sdk / "rapt").mkdir(parents=True)
+            (sdk / "renpy.exe").write_bytes(b"fake")
+            (sdk / "renpy.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            project = make_game(
+                base / "project",
+                {
+                    "game/script.rpy": "label start:\n    return\n",
+                    ".android.json": "{}",
+                },
+            )
+            output = base / "dist"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "galport",
+                    "build",
+                    str(project),
+                    "--renpy-sdk",
+                    str(sdk),
+                    "--output",
+                    str(output),
+                    "--dry-run",
+                    "--ack-rights",
+                ],
+                cwd=PROJECT_ROOT,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("android_build", proc.stdout)
+            self.assertFalse(output.exists())
+
     def test_scan_json_and_prepare(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)

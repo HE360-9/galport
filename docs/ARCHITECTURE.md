@@ -67,27 +67,34 @@ Examples:
 The top candidate is selected at `>= 0.35`. If two candidates are both above
 `0.35` and within `0.15`, the result is marked ambiguous.
 
-## Backend model (planned)
+## Backend plugins
 
-The current implementation has engine-specific functions. The planned plugin
-interface is:
+Execution is handled by engine-specific backends in `galport/backends/`. Each
+backend declares capabilities and implements the methods it supports:
 
 ```python
-class Backend(Protocol):
+class Backend(ABC):
     engine: str
     route_id: str
+    can_stage: bool
+    can_build: bool
 
-    def analyze(self, context: GameContext) -> BackendPlan: ...
-    def prepare(self, context: GameContext) -> PrepareResult: ...
-    def build(self, context: GameContext) -> BuildResult: ...
+    def prepare(context, output_root, *, name=None, rights_ok=False) -> StageResult: ...
+    def build(context, options: BuildOptions) -> BuildResult: ...
 ```
 
-Backends may support:
+Capability values used by the planner:
 
 - `runtime`: produce a data directory for a general Android runtime
 - `command`: invoke an official build tool (for example Ren'Py)
 - `source-required`: cannot operate on a compiled game
 - `planned` / `unsupported`
+
+The registry (`get_backend`, `register_backend`, `all_backends`) lets a new
+engine adapter be added without changing the CLI. `RuntimeDataBackend` wraps
+the staging functions for NScripter and KiriKiri; `RenPyBackend` implements the
+official `android_build` command runner, lint, log capture and artifact
+hashing.
 
 ## Current implementation
 
@@ -97,16 +104,20 @@ Backends may support:
 - `planner.py`: route, steps, tools, effort and warnings per engine.
 - `staging.py`: NScripter/KiriKiri data cleanup, font normalization, README
   and manifest generation.
+- `backends/`: Ren'Py build runner and runtime-data adapters.
 - `service.py`: shared scan entry point.
 - `cli.py` / `gui.py`: two front-ends over the same core.
 - `formatting.py`: plain-text renderers.
 
 ## What is intentionally not built yet
 
-- Ren'Py build execution
 - Standalone APK wrappers for ONScripter/Krkr2
+- ZIP/checksum packaging for runtime data
 - Runtime downloader
 - Asset compression/repacking
 - Automatic Android device testing
+- Ren'Py build UI in the GUI
 
 These are separate milestones because each needs its own compatibility tests.
+The Ren'Py build runner has mocked and dry-run test coverage; a real build
+still requires the user's Ren'Py SDK, RAPT, JDK and Android SDK.

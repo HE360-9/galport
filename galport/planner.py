@@ -83,7 +83,7 @@ def _renpy_plan(
         steps=[
             "在 Ren'Py Launcher 的 Android 页面完成 Install SDK、Generate Keys、Configure。",
             "确认包名、versionCode、方向、图标、字体和触控布局；先锁横屏和一个基准分辨率。",
-            "在 Ren'Py SDK 目录运行 android_build，生成 APK/AAB 到 release 目录。",
+            "运行 galport build（或 SDK 里的 android_build）生成 APK/AAB 到指定目录；先用 --dry-run 检查命令。",
             "用真机测试启动、存读档、后台恢复、音频、输入和低端设备性能。",
             "需要上架时再处理签名、隐私政策、内容分级和商店 target API 要求。",
         ],

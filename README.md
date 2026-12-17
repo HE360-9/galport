@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.1.0 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.2.0 Alpha）
 
 GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快捷方式，自动判断它使用什么引擎，然后选择最省钱、最现实的 Android 路线，并尽可能把下一步做成可重复的工作流。
 
@@ -10,9 +10,9 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.1 状态 |
+| 引擎 | 识别 | Android 路线 | v0.2 状态 |
 |---|---|---|---|
-| Ren'Py | ✅ | Ren'Py 官方 Android 构建 | 输出计划/构建步骤；执行构建需本机 Ren'Py SDK |
+| Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ 可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 可生成清理后的安卓数据目录 |
 | KiriKiri | ✅ | Krkr2 运行时 | ✅ 可生成清理后的安卓数据目录；Windows DLL 会排除并提示 |
 | TyranoScript | ✅ | Capacitor / WebView | 路线规划 |
@@ -20,7 +20,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 | RPG Maker MV/MZ | ✅ | WebView / Capacitor | 路线规划 |
 | 未知引擎 | — | 人工审计 | 不猜测、不强行转译 |
 
-已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。
+已用一个真实案例验证：`Tsukihime.lnk` → NScripter 2.61 → OnscripterYuri；检测证据包括 `arc.nsa`、`0.txt`、`NScrflog.dat` 和主程序内的 `NScripter Version 2.61`。打包流程已实际生成过 376.1 MB 的 NScripter Android 数据目录并清理。
 
 ## 快速开始
 
@@ -120,6 +120,56 @@ E:\项目\galport-out\
 - **NScripter**：手机安装 [OnscripterYuri](https://github.com/YuriSizuku/OnscripterYuri/releases)，把 `Tsukihime` 文件夹复制到 `Download/ONS/`，在应用里选择上一级目录；编码选 GBK，4:3 游戏关闭拉伸全屏，建议打开 scoped savedir。
 - **KiriKiri**：手机安装 Krkr2，把生成的游戏文件夹复制到手机可访问的位置，在 Krkr2 里选择含 `data.xp3` 的目录运行；Windows DLL 已排除，自定义插件兼容性需要单独验证。
 
+### 3. 直接构建 Ren'Py APK/AAB
+
+前提：
+
+- 本机安装了 Ren'Py SDK，SDK 中包含 `launcher/` 和 `rapt/`。
+- 已在 Ren'Py Launcher 的 Android 页面完成 Install SDK、Generate Keys 和 Configure。
+- 项目目录中存在 `android.json` 或 `.android.json`。
+
+先做一次只检查、不构建的 dry run：
+
+```powershell
+python -m galport build "E:\Games\MyRenPyGame" `
+  --renpy-sdk "C:\renpy-sdk" `
+  --output "E:\项目\renpy-dist" `
+  --dry-run `
+  --ack-rights
+```
+
+实际构建：
+
+```powershell
+# 通用 APK
+python -m galport build "E:\Games\MyRenPyGame" `
+  --renpy-sdk "C:\renpy-sdk" `
+  --output "E:\项目\renpy-dist" `
+  --ack-rights
+
+# Play AAB
+python -m galport build "E:\Games\MyRenPyGame" `
+  --renpy-sdk "C:\renpy-sdk" `
+  --output "E:\项目\renpy-dist" `
+  --bundle `
+  --ack-rights
+
+# 构建、安装到设备并启动
+python -m galport build "E:\Games\MyRenPyGame" `
+  --renpy-sdk "C:\renpy-sdk" `
+  --output "E:\项目\renpy-dist" `
+  --install --launch `
+  --ack-rights
+```
+
+也可以用环境变量 `GALPORT_RENPY_SDK` 代替 `--renpy-sdk`。构建流程是：
+
+1. `renpy.exe <project> lint --error-code`
+2. `renpy.exe launcher android_build <project> --destination <output>`
+3. 从输出目录收集新的 `.apk`/`.aab`，计算大小和 SHA256，并写入 `galport-renpy-build.log`
+
+如果 SDK、RAPT 或项目 Android 配置缺失，会在执行构建前给出明确错误。
+
 ## 图形界面
 
 ```powershell
@@ -133,6 +183,18 @@ GUI 支持：
 - 查看路线、证据和警告
 - 保存分析 JSON
 - 对 NScripter / KiriKiri 执行“生成安卓数据包”，带授权确认
+
+Ren'Py 的 `android_build` 目前通过 CLI 的 `build` 子命令执行；GUI 里的构建按钮是后续项。
+
+## 后端插件
+
+引擎识别和 Android 路线规划在核心里；真正执行打包的是 `galport/backends/` 下的后端插件：
+
+- `RenPyBackend`：调用官方 `android_build`
+- `NScripterBackend`：生成 OnscripterYuri 数据目录
+- `KiriKiriBackend`：生成 Krkr2 数据目录
+
+每个后端声明自己的 `engine`、`route_id`、`can_stage`、`can_build`，并实现 `prepare()` / `build()`。新增引擎时只需要检测器、路线规划器和后端三处接入。API 细节见 [docs/BACKENDS.md](docs/BACKENDS.md)。
 
 ## 它如何判断引擎
 
@@ -158,10 +220,11 @@ GUI 支持：
 
 ## 路线图
 
-- **v0.2**：Ren'Py android_build 执行器；输出 ZIP 和校验和；KiriKiri 兼容性诊断
-- **v0.3**：Onscripter/Krkr2 单游戏 APK 封装；字体/音频体积优化；可插拔后端 API
-- **v0.4**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；更多引擎识别
-- **v0.5**：构建日志、失败诊断、Android 真机 smoke test、CI
+- **v0.2（当前）**：Ren'Py android_build 执行器；后端插件注册表；NScripter/KiriKiri 数据目录打包
+- **v0.3**：ZIP 输出和校验和；Ren'Py GUI 构建；KiriKiri 插件/加密兼容性诊断
+- **v0.4**：Onscripter/Krkr2 单游戏 APK 封装；字体/音频体积优化
+- **v0.5**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；更多引擎识别
+- **v0.6**：失败诊断、Android 真机 smoke test、CI
 - **长期**：集成运行时下载与固定 SHA256、游戏兼容性数据库、插件兼容性检测
 
 ## 目录结构
@@ -172,6 +235,7 @@ galport/
 │  ├─ detector.py       引擎识别和证据
 │  ├─ planner.py        引擎 → Android 路线
 │  ├─ staging.py        NScripter / KiriKiri 安卓数据目录
+│  ├─ backends/         后端插件：Ren'Py / NScripter / KiriKiri
 │  ├─ shortcut.py       .lnk / exe / 文件夹输入解析
 │  ├─ service.py        CLI 和 GUI 共享入口
 │  ├─ formatting.py     文本输出

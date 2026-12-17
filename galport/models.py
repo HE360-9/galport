@@ -181,3 +181,62 @@ class StageResult:
             "font_target": self.font_target,
             "warnings": list(self.warnings),
         }
+
+
+@dataclass
+class BuildOptions:
+    """Options shared by build-capable backends."""
+
+    output_dir: str
+    renpy_sdk: str | None = None
+    bundle: bool = False
+    install: bool = False
+    launch: bool = False
+    dry_run: bool = False
+    rights_ok: bool = False
+
+
+@dataclass
+class BuildArtifact:
+    """One APK/AAB artifact produced by an official build tool."""
+
+    path: str
+    kind: str
+    size_bytes: int
+    sha256: str
+
+    def to_dict(self) -> dict:
+        return {
+            "path": self.path,
+            "kind": self.kind,
+            "size_bytes": self.size_bytes,
+            "sha256": self.sha256,
+        }
+
+
+@dataclass
+class BuildResult:
+    """Result of an engine-specific Android build attempt."""
+
+    engine: str
+    route_id: str
+    success: bool
+    dry_run: bool
+    output_dir: str
+    commands: list[list[str]] = field(default_factory=list)
+    log_path: str | None = None
+    artifacts: list[BuildArtifact] = field(default_factory=list)
+    message: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "engine": self.engine,
+            "route_id": self.route_id,
+            "success": self.success,
+            "dry_run": self.dry_run,
+            "output_dir": self.output_dir,
+            "commands": [list(command) for command in self.commands],
+            "log_path": self.log_path,
+            "artifacts": [artifact.to_dict() for artifact in self.artifacts],
+            "message": self.message,
+        }

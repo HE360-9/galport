@@ -10,13 +10,13 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import __version__
+from .backends import BackendContext, get_backend
 from .detector import detect_game
 from .errors import GalPortError
 from .formatting import format_scan, format_stage
 from .planner import build_plan
 from .service import scan_game
 from .shortcut import resolve_input
-from .staging import stage_game
 
 
 class GalPortApp:
@@ -243,13 +243,17 @@ class GalPortApp:
             resolved = resolve_input(source_path)
             detection = detect_game(resolved)
             plan = build_plan(resolved, detection)
-            result = stage_game(
-                resolved,
-                detection,
-                plan,
-                output,
-                rights_ok=True,
+            backend = get_backend(detection.engine)
+            if backend is None or not backend.can_stage:
+                raise GalPortError(
+                    f"{detection.label} 目前没有运行时数据打包后端。"
+                )
+            context = BackendContext(
+                resolved=resolved,
+                detection=detection,
+                plan=plan,
             )
+            result = backend.prepare(context, output, rights_ok=True)
         except Exception as exc:
             self.root.after(0, self._stage_failed, exc)
             return

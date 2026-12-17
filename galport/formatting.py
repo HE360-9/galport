@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from .models import ScanResult, StageResult
+import os
+import shlex
+import subprocess
+
+from .models import BuildResult, ScanResult, StageResult
 
 _BUILD_SUPPORT_LABELS = {
     "command": "命令",
@@ -116,6 +120,44 @@ def format_stage(result: StageResult) -> str:
         lines.append("下一步: 安装 Krkr2，把上面的安卓游戏目录复制到手机后测试。")
     else:
         lines.append("下一步: 把上面的安卓游戏目录复制到手机后测试。")
+    return "\n".join(lines)
+
+
+def _format_command(command: list[str]) -> str:
+    if os.name == "nt":
+        return subprocess.list2cmdline(command)
+    return shlex.join(command)
+
+
+def format_build(result: BuildResult) -> str:
+    lines = [
+        "GalPort - Android 构建结果",
+        "=" * 56,
+        f"引擎: {result.engine}",
+        f"路线: {result.route_id}",
+        f"状态: {'成功' if result.success else '失败'}"
+        + ("（dry run）" if result.dry_run else ""),
+        f"输出目录: {result.output_dir}",
+    ]
+    if result.message:
+        lines.append(f"说明: {result.message}")
+    if result.commands:
+        lines.append("")
+        lines.append("命令:")
+        for command in result.commands:
+            lines.append(f"  $ {_format_command(command)}")
+    if result.log_path:
+        lines.append("")
+        lines.append(f"构建日志: {result.log_path}")
+    if result.artifacts:
+        lines.append("")
+        lines.append("构建产物:")
+        for artifact in result.artifacts:
+            lines.append(
+                f"  - {artifact.path}  "
+                f"({artifact.size_bytes / (1024 * 1024):.1f} MB, {artifact.kind.upper()})"
+            )
+            lines.append(f"    SHA256: {artifact.sha256}")
     return "\n".join(lines)
 
 
