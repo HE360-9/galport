@@ -7,6 +7,7 @@ import shlex
 import subprocess
 
 from .models import BuildResult, ScanResult, StageResult, StandaloneResult
+from .runtime_catalog import catalog_text
 
 _BUILD_SUPPORT_LABELS = {
     "command": "命令",
@@ -190,20 +191,4 @@ def format_standalone(result: StandaloneResult) -> str:
 
 
 def engine_matrix() -> str:
-    rows = [
-        ("Ren'Py", "Ren'Py 官方 Android 构建", "稳定", "自动命令"),
-        ("NScripter", "OnscripterYuri 运行时", "可用", "数据目录 / 单 APK"),
-        ("KiriKiri", "Krkr2 运行时", "可用", "生成安卓数据目录"),
-        ("TyranoScript", "Capacitor/WebView", "规划中", "封装"),
-        ("Unity", "Unity Android Build Support", "需源码", "手动/命令"),
-        ("RPG Maker MV/MZ", "WebView/Capacitor", "规划中", "封装"),
-    ]
-    lines = [
-        "引擎识别与安卓路线",
-        "=" * 56,
-        f"{'引擎':<16}{'安卓路线':<28}{'状态':<8}后续",
-        "-" * 56,
-    ]
-    for engine, route, status, next_step in rows:
-        lines.append(f"{engine:<16}{route:<28}{status:<8}{next_step}")
-    return "\n".join(lines)
+    return catalog_text()

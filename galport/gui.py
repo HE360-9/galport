@@ -17,6 +17,7 @@ from .errors import GalPortError
 from .formatting import format_build, format_scan, format_stage, format_standalone
 from .models import BuildOptions
 from .planner import build_plan
+from .runtime_catalog import catalog_text
 from .service import scan_game
 from .shortcut import resolve_input
 from .standalone import build_standalone_nscripter
@@ -51,6 +52,19 @@ class GalPortApp:
         self._busy = False
 
         self._build_ui()
+        self._build_menu()
+
+    def _build_menu(self) -> None:
+        menubar = tk.Menu(self.root)
+        tools = tk.Menu(menubar, tearoff=0)
+        tools.add_command(label="运行时目录", command=self.show_catalog)
+        tools.add_separator()
+        tools.add_command(label="退出", command=self.root.destroy)
+        menubar.add_cascade(label="工具", menu=tools)
+        self.root.config(menu=menubar)
+
+    def show_catalog(self) -> None:
+        self._append_text("\n\n" + catalog_text())
 
     def _build_ui(self) -> None:
         header = ttk.Frame(self.root, padding=(14, 12, 14, 6))

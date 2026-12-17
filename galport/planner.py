@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .detector import FONT_SUFFIXES
 from .models import DetectionResult, PortPlan
+from .runtime_catalog import TYRANOR_ENGINES, tyranor_hint
 from .shortcut import ResolvedInput
 
 
@@ -312,6 +313,86 @@ def _rpgmaker_plan(
     )
 
 
+def _tyranor_plan(
+    resolved: ResolvedInput, detection: DetectionResult
+) -> PortPlan:
+    hint = tyranor_hint(detection.engine)
+    external_module = detection.engine in {
+        "yuris",
+        "catsystem2",
+        "minori",
+        "shiinario",
+        "age",
+    }
+    warnings = list(COMMON_WARNINGS) + [
+        "Tyranor-Next 是外部 Android 应用（GPL-3.0），GalPort 不内置也不重新分发。",
+        "Tyranor-Next 要求 Android 8+ / arm64；不是所有设备都能运行。",
+        "这条路线目前需要手动把原始游戏目录导入 Tyranor，不会生成 APK；兼容性需要真机测试。",
+        hint,
+    ]
+    if detection.engine == "catsystem2":
+        warnings.append(
+            "CatSystem2 在 Tyranor-Next 中通过外置 Winlator 启动；不要删除游戏原始 exe/DLL。"
+        )
+    return PortPlan(
+        route_id="tyranor-next",
+        title="Tyranor-Next 多引擎运行时",
+        runtime="Tyranor-Next（Android 8+ / arm64，外部应用）",
+        summary=(
+            f"检测到 {detection.label}。Tyranor-Next 已提供该引擎的 Android 运行环境；"
+            "GalPort 这里给出运行时选择和导入步骤，不生成 APK。"
+        ),
+        effort="高" if external_module else "中",
+        build_support="runtime",
+        standalone="不支持（需 Tyranor-Next 外部运行时）",
+        can_stage=False,
+        required_tools=[
+            "Tyranor-Next Android APK（从上游安装）",
+            "Android 8+ arm64 设备",
+            "部分引擎需要外置宿主 APK 或 Winlator",
+        ],
+        steps=[
+            "在设备上安装 Tyranor-Next（外部应用，不是 GalPort 产物）。",
+            "保留原始游戏目录和必要数据；CatSystem2 等 Winlator 路线需要保留原始 exe/DLL。",
+            "把游戏目录复制到设备可访问的位置，在 Tyranor-Next 中通过 SAF 添加目录。",
+            "如果 Tyranor 提示需要外置宿主模块（YU-RIS / Minori / ShiinaRio / AGE 等），先安装对应模块。",
+            "测试启动、中文/字体、音频、存读档、触摸和后台恢复；记录兼容性结果。",
+            "只有确认兼容后才考虑长期保存；不要公开发布没有授权的游戏数据。",
+        ],
+        warnings=warnings,
+    )
+
+
+def _livemaker_plan(
+    resolved: ResolvedInput, detection: DetectionResult
+) -> PortPlan:
+    return PortPlan(
+        route_id="livemaker-manual",
+        title="LiveMaker：暂无已验证 Android 路线",
+        runtime="未验证（LiveMaker）",
+        summary=(
+            "这是 LiveMaker 游戏。Tyranor-Next 的项目描述提到 LiveMaker，"
+            "但其当前文档化引擎表没有列出；不能把“提到”当作可用运行时。"
+        ),
+        effort="高",
+        build_support="unsupported",
+        standalone="不支持",
+        can_stage=False,
+        required_tools=["LiveMaker 格式分析工具", "可选：社区 Android 运行时", "真机测试设备"],
+        steps=[
+            "先确认游戏是自包含单 exe 还是外置 .dat/.ext 归档。",
+            "核对 Tyranor-Next 最新版本是否实际提供 LiveMaker 运行时；不要只看项目简介。",
+            "如果没有可用运行时，保留原始文件，不要删除 exe/DLL，也不要伪造转换结果。",
+            "把结果记为“暂不支持”；后续如出现成熟运行时，再重新评估。",
+        ],
+        warnings=list(COMMON_WARNINGS)
+        + [
+            "LiveMaker 不是当前 GalPort 的自动路线；目前会明确报未验证，而不是生成可能无效的 APK。",
+            "Tyranor-Next 的项目简介提到 LiveMaker，但当前 README 的引擎支持表未列入，需以实际版本验证为准。",
+        ],
+    )
+
+
 def _unknown_plan(
     resolved: ResolvedInput, detection: DetectionResult
 ) -> PortPlan:
@@ -348,6 +429,9 @@ def build_plan(resolved: ResolvedInput, detection: DetectionResult) -> PortPlan:
         "tyrano": _tyrano_plan,
         "unity": _unity_plan,
         "rpgmaker": _rpgmaker_plan,
+        "livemaker": _livemaker_plan,
     }
+    for engine in TYRANOR_ENGINES:
+        builders[engine] = _tyranor_plan
     builder = builders.get(detection.engine, _unknown_plan)
     return builder(resolved, detection)

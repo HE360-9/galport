@@ -34,7 +34,9 @@ CLI / GUI rendering              staging / build backend
    item and a weight. No opaque model.
 2. **Engine-specific runtime.** NScripter uses OnscripterYuri, KiriKiri uses
    Krkr2, Ren'Py uses its official Android build. Engines are not
-   interchangeable.
+   interchangeable. Engines without a verified runtime are mapped to an
+   external multi-engine runtime (Tyranor-Next) or marked unsupported; the
+   catalog distinguishes the two.
 3. **Source is read-only.** `scan` never writes. `prepare` writes only to an
    explicit output directory outside the source tree.
 4. **No DRM bypass.** Protected archives, external Windows plugins and
@@ -66,6 +68,16 @@ Examples:
 
 The top candidate is selected at `>= 0.35`. If two candidates are both above
 `0.35` and within `0.15`, the result is marked ambiguous.
+
+## Runtime catalog
+
+`runtime_catalog.py` maps each engine to an Android route and exposes an
+explicit status (`verified`, `experimental`, `external`, `planned`,
+`source-required`, `unsupported`). Tyranor-Next is an external GPL-3.0
+multi-engine runtime used for engines that GalPort does not package itself.
+The catalog is shown by `galport engines` and the GUI's runtime-catalog menu.
+v0.5 only generates routes for these engines; it does not generate Tyranor
+data packages or APKs.
 
 ## Backend plugins
 
@@ -106,6 +118,8 @@ hashing.
   and manifest generation.
 - `backends/`: Ren'Py build runner and runtime-data adapters.
 - `standalone.py`: NScripter single-game APK pipeline.
+- `runtime_catalog.py`: engine → Android runtime mapping, status vocabulary,
+  and Tyranor-Next fallback notes.
 - `toolchain.py`: JDK / Android build-tools / apktool discovery.
 - `data/`: injected launcher dex and manifest template.
 - `wrapper/`: Java source for the injected launcher.

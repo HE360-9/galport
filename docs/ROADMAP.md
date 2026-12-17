@@ -29,7 +29,7 @@
 - Background build/stage workers
 - KiriKiri diagnostics for DLL/SO plugins and missing package markers
 
-## v0.4.0 — current: NScripter standalone APK
+## v0.4.0 — NScripter standalone APK
 
 - NScripter single-game APK generation from OnscripterYuri runtime:
   - injected launcher dex
@@ -47,7 +47,28 @@
 
 Research notes for the Krkr2 route are in `docs/KRKR2_WRAPPER.md`.
 
-## v0.5.0 — Krkr2 standalone
+## v0.5.0 — current: multi-engine runtime catalog
+
+- New detection and route families:
+  - Artemis, SiglusEngine/RealLive/AVG32, FVP, CMVS
+  - AliceSoft System35/System4, SystemNNN
+  - Ethornell/BGI, YU-RIS, CatSystem2, Minori, ShiinaRio, AGE, LiveMaker
+- Runtime catalog with explicit `verified` / `experimental` / `external` /
+  `planned` / `source-required` / `unsupported` states
+- Tyranor-Next external fallback route:
+  - per-engine hints for built-in vs external host/Winlator
+  - Android 8+ / arm64 and GPL-3.0 notes
+  - no bundling or redistribution
+- CLI/GUI catalog exposure (`engines` command and GUI menu)
+- LiveMaker detected but honestly marked unsupported
+- Synthetic detection fixtures and plan tests for every new family
+- Documentation: `docs/COMPATIBILITY.md`
+
+Known gap: Tyranor-Next routes are recognition only; GalPort does not yet
+generate Tyranor data packages, and no real-game device tests have been run for
+these new engines.
+
+## v0.6.0 — Krkr2 standalone
 
 - Fork/patch Krkr2 engine bootstrap for bundled single-game data
 - Build with Android SDK + NDK + Gradle
@@ -55,14 +76,14 @@ Research notes for the Krkr2 route are in `docs/KRKR2_WRAPPER.md`.
 - Asset pipeline: BGM WAV → OGG with script reference rewrite
 - Optional font subsetting (with license guard)
 
-## v0.6.0 — more engines
+## v0.7.0 — more engines
 
 - TyranoScript → Capacitor backend
 - RPG Maker MV/MZ → Capacitor/WebView backend
 - RPG Maker VX Ace detection and manual route only
 - Plugin compatibility metadata for KiriKiri
 
-## v0.7.0 — workflow hardening
+## v0.8.0 — workflow hardening
 
 - Android SDK/NDK discovery and preflight (`doctor`)
 - Actionable failure hints from build logs

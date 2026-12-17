@@ -25,6 +25,16 @@ _MARKERS: dict[str, tuple[bytes, ...]] = {
     "kirikiri": (b"KiriKiri", b"Kirikiri", b"kirikiri"),
     "renpy": (b"Ren'Py", b"RenPy"),
     "unity": (b"UnityPlayer",),
+    "artemis": (b"Artemis",),
+    "siglus": (b"SiglusEngine",),
+    "bgi": (b"Ethornell",),
+    "yuris": (b"YU-RIS", b"yuris"),
+    "catsystem2": (b"CatSystem2", b"CatSystem"),
+    "livemaker": (b"LiveMaker",),
+    "systemnnn": (b"SystemNNN",),
+    "system35": (b"System39",),
+    "system4": (b"System40", b"AliceStart"),
+    "shiinario": (b"ShiinaRio",),
 }
 
 _NSCRIPTER_VERSION_RE = re.compile(
@@ -157,6 +167,42 @@ def _file_in_dir(base: Path, name: str) -> Path | None:
     if candidate is not None and candidate.is_file():
         return candidate
     return None
+
+
+def _top_files(files: list[Path], suffixes: set[str]) -> list[Path]:
+    return [p for p in files if p.suffix.lower() in suffixes]
+
+
+def _has_any_top(files: list[Path], suffixes: set[str]) -> bool:
+    return any(p.suffix.lower() in suffixes for p in files)
+
+
+def _file_contains(path: Path, needle: bytes, limit: int = 16 * 1024 * 1024) -> bool:
+    try:
+        with path.open("rb") as handle:
+            remaining = limit
+            while remaining > 0:
+                chunk = handle.read(min(1024 * 1024, remaining))
+                if not chunk:
+                    return False
+                if needle in chunk:
+                    return True
+                remaining -= len(chunk)
+    except OSError:
+        return False
+    return False
+
+
+def _file_prefix(path: Path, length: int = 8) -> bytes:
+    try:
+        with path.open("rb") as handle:
+            return handle.read(length)
+    except OSError:
+        return b""
+
+
+def _seen_numbered(files: list[Path]) -> bool:
+    return any(re.fullmatch(r"seen\d{3,4}\.txt", p.name, re.IGNORECASE) for p in files)
 
 
 def _detect_renpy(
@@ -455,6 +501,460 @@ def _detect_rpgmaker(
     return draft
 
 
+def _detect_artemis(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("artemis", variant="Artemis")
+    pfs = _top_files(files, {".pfs"})
+    if pfs:
+        draft.add(
+            "artemis_pfs",
+            "Artemis PFS 资源包",
+            0.45,
+            "发现 " + ", ".join(sorted(p.name for p in pfs)[:4]),
+        )
+    if "system.ini" in by_lower:
+        draft.add(
+            "artemis_system_ini",
+            "Artemis 系统配置",
+            0.25,
+            "发现 system.ini",
+        )
+    if exes.found("artemis"):
+        draft.add(
+            "artemis_exe_marker",
+            "可执行文件内 Artemis 标识",
+            0.15,
+            f"在 {exes.first_detail('artemis')} 中发现 Artemis 标识",
+            "exe_marker",
+        )
+    return draft
+
+
+def _detect_siglus(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("siglus", variant="SiglusEngine / RealLive / AVG32")
+    gameexe = by_lower.get("gameexe.dat") or by_lower.get("gameexe.ini")
+    if gameexe is not None:
+        draft.add(
+            "siglus_gameexe",
+            "Siglus / RealLive 配置",
+            0.25,
+            f"发现 {gameexe.name}",
+        )
+    scene = by_lower.get("scene.pck")
+    if scene is None:
+        scene = _file_in_dir(_dir_child(root, "Data") or root / "__missing__", "Scene.pck")
+    if scene is not None:
+        draft.add(
+            "siglus_scene_pck",
+            "Siglus 场景包",
+            0.40,
+            "发现 Scene.pck",
+        )
+    seen = by_lower.get("seen.txt")
+    if seen is not None:
+        draft.add(
+            "siglus_seen_txt",
+            "RealLive 脚本",
+            0.30,
+            "发现 SEEN.TXT",
+        )
+    if _seen_numbered(files):
+        draft.add(
+            "siglus_seen_numbered",
+            "AVG32 脚本",
+            0.25,
+            "发现 SEEN###.TXT",
+        )
+    if scene is not None:
+        draft.variant = "SiglusEngine"
+    elif seen is not None:
+        draft.variant = "RealLive"
+    elif _seen_numbered(files):
+        draft.variant = "AVG32"
+    return draft
+
+
+def _detect_fvp(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("fvp", variant="FVP")
+    scripts = _top_files(files, {".hcb", ".bch"})
+    if scripts:
+        draft.add(
+            "fvp_script",
+            "FVP 脚本",
+            0.35,
+            "发现 " + ", ".join(sorted(p.name for p in scripts)[:4]),
+        )
+    if "graph.bin" in by_lower:
+        draft.add("fvp_graph", "FVP 图像包", 0.20, "发现 graph.bin")
+    if "voice.bin" in by_lower:
+        draft.add("fvp_voice", "FVP 语音包", 0.20, "发现 voice.bin")
+    return draft
+
+
+def _detect_cmvs(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("cmvs", variant="CMVS")
+    pack_dir = _dir_child(root, "data", "pack")
+    if pack_dir is not None:
+        if _file_in_dir(pack_dir, "script.cpz") is not None:
+            draft.add(
+                "cmvs_script",
+                "CMVS 脚本包",
+                0.45,
+                "发现 data/pack/script.cpz",
+            )
+        starts = [
+            name
+            for name in ("start.ps3", "start.ps2", "start.pss")
+            if _file_in_dir(pack_dir, name) is not None
+        ]
+        if starts:
+            draft.add(
+                "cmvs_start",
+                "CMVS 启动脚本",
+                0.35,
+                "发现 " + ", ".join(starts),
+            )
+    return draft
+
+
+def _detect_system35(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("system35", variant="AliceSoft System35")
+    ald = _top_files(files, {".ald"})
+    gamedata = _dir_child(root, "GAMEDATA")
+    if not ald and gamedata is not None:
+        ald = _top_files(
+            [p for p in gamedata.iterdir() if p.is_file()] if gamedata.is_dir() else [],
+            {".ald"},
+        )
+    if ald:
+        draft.add(
+            "system35_ald",
+            "System35 ALD 资源",
+            0.35,
+            "发现 " + ", ".join(sorted(p.name for p in ald)[:4]),
+        )
+    if any(name in by_lower for name in ("system39.ini", "system39.ain")):
+        draft.add(
+            "system35_system39",
+            "System35 配置",
+            0.25,
+            "发现 System39.ini / System39.ain",
+        )
+    if _has_any_top(files, {".wai", ".bgi", ".alk"}):
+        draft.add(
+            "system35_aux",
+            "System35 辅助数据",
+            0.15,
+            "发现 .wai / .bgi / .alk 文件",
+        )
+    return draft
+
+
+def _detect_system4(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("system4", variant="AliceSoft System4")
+    if "system40.ini" in by_lower or "alicestart.ini" in by_lower:
+        draft.add(
+            "system4_ini",
+            "System4 配置",
+            0.50,
+            "发现 System40.ini / AliceStart.ini",
+        )
+    if _has_any_top(files, {".ain"}):
+        draft.add(
+            "system4_ain",
+            "System4 数据",
+            0.15,
+            "发现 .ain 文件",
+        )
+    return draft
+
+
+def _detect_systemnnn(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("systemnnn", variant="SystemNNN")
+    spt = _dir_child(root, "spt")
+    if spt is not None and _file_in_dir(spt, "sys.spt") is not None:
+        draft.add(
+            "systemnnn_sys_spt",
+            "SystemNNN 启动脚本",
+            0.55,
+            "发现 spt/sys.spt",
+        )
+    return draft
+
+
+def _detect_bgi(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("bgi", variant="Ethornell / BGI")
+    arcs = [
+        p
+        for p in files
+        if p.name.lower() == "system.arc"
+        or re.fullmatch(r"system\.[^.]+\.arc", p.name, re.IGNORECASE)
+    ]
+    if arcs:
+        draft.add(
+            "bgi_system_arc",
+            "BGI 启动包",
+            0.35,
+            "发现 " + ", ".join(sorted(p.name for p in arcs)[:4]),
+        )
+        if any(_file_contains(p, b"ipl._bp") for p in arcs):
+            draft.add(
+                "bgi_ipl",
+                "BGI 启动脚本",
+                0.35,
+                "system.arc 内发现 ipl._bp",
+            )
+    if exes.found("bgi"):
+        draft.add(
+            "bgi_exe_marker",
+            "可执行文件内 BGI / Ethornell 标识",
+            0.35,
+            f"在 {exes.first_detail('bgi')} 中发现 BGI / Ethornell 标识",
+            "exe_marker",
+        )
+    return draft
+
+
+def _detect_yuris(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("yuris", variant="YU-RIS")
+    if "yscfg.dat" in by_lower:
+        draft.add(
+            "yuris_yscfg",
+            "YU-RIS 配置",
+            0.40,
+            "发现 yscfg.dat",
+        )
+    pac_dir = _dir_child(root, "pac")
+    if pac_dir is not None:
+        ypf = [
+            p
+            for p in (pac_dir.iterdir() if pac_dir.is_dir() else [])
+            if p.is_file() and p.suffix.lower() == ".ypf"
+        ]
+        if ypf:
+            draft.add(
+                "yuris_ypf",
+                "YU-RIS 资源包",
+                0.30,
+                "发现 pac/*.ypf",
+            )
+    ys_dll = [
+        p
+        for p in files
+        if p.suffix.lower() == ".dll" and p.name.lower().startswith("ys")
+    ]
+    if ys_dll:
+        draft.add(
+            "yuris_dll",
+            "YU-RIS 运行库",
+            0.20,
+            "发现 " + ", ".join(sorted(p.name for p in ys_dll)[:4]),
+        )
+    if _has_any_top(files, {".ymv"}):
+        draft.add(
+            "yuris_ymv",
+            "YU-RIS 视频",
+            0.15,
+            "发现 .ymv 文件",
+        )
+    return draft
+
+
+def _detect_catsystem2(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("catsystem2", variant="CatSystem2")
+    startup = _file_in_dir(_dir_child(root, "config") or root / "__missing__", "startup.xml")
+    if startup is not None:
+        draft.add(
+            "catsystem2_startup",
+            "CatSystem2 启动配置",
+            0.45,
+            "发现 config/startup.xml",
+        )
+    data_files = _top_files(files, {".int", ".cst", ".hg3", ".kcs"})
+    if data_files:
+        draft.add(
+            "catsystem2_data",
+            "CatSystem2 数据",
+            0.20,
+            "发现 " + ", ".join(sorted(p.name for p in data_files)[:4]),
+        )
+    return draft
+
+
+def _detect_minori(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("minori", variant="Minori")
+    if "scr.paz" in by_lower:
+        draft.add(
+            "minori_scr",
+            "Minori 脚本包",
+            0.30,
+            "发现 scr.paz",
+        )
+    companions = {
+        p.name.lower()
+        for p in files
+        if p.suffix.lower() == ".paz"
+        and p.name.lower() in {"bg.paz", "sys.paz", "bgm.paz", "voice.paz", "se.paz", "mov.paz", "st.paz"}
+    }
+    if len(companions) >= 2:
+        draft.add(
+            "minori_paz",
+            "Minori 资源包",
+            0.30,
+            "发现多个核心 .paz 资源包",
+        )
+    elif len(companions) == 1:
+        draft.add(
+            "minori_paz",
+            "Minori 资源包",
+            0.15,
+            "发现 1 个核心 .paz 资源包",
+        )
+    return draft
+
+
+def _detect_shiinario(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("shiinario", variant="ShiinaRio")
+    if "rio.ini" in by_lower:
+        draft.add(
+            "shiinario_rio_ini",
+            "ShiinaRio 配置",
+            0.30,
+            "发现 RIO.INI",
+        )
+    if _has_any_top(files, {".war"}):
+        draft.add(
+            "shiinario_war",
+            "ShiinaRio 资源包",
+            0.35,
+            "发现 .war 文件",
+        )
+    return draft
+
+
+def _detect_age(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("age", variant="AGE")
+    sys4ini = by_lower.get("sys4ini.bin")
+    if sys4ini is not None and _file_prefix(sys4ini, 4) == b"S4IC":
+        draft.add(
+            "age_sys4ini",
+            "AGE S4IC 配置",
+            0.50,
+            "SYS4INI.BIN 带 S4IC 头",
+        )
+    if _has_any_top(files, {".alf"}):
+        draft.add(
+            "age_alf",
+            "AGE 资源",
+            0.20,
+            "发现 .alf 文件",
+        )
+    return draft
+
+
+def _detect_livemaker(
+    root: Path,
+    files: list[Path],
+    by_lower: dict[str, Path],
+    exes: _ExeScan,
+) -> _Draft:
+    draft = _Draft("livemaker", variant="LiveMaker")
+    if _has_any_top(files, {".lpb"}):
+        draft.add(
+            "livemaker_lpb",
+            "LiveMaker 项目",
+            0.30,
+            "发现 .lpb 项目文件",
+        )
+    if _has_any_top(files, {".lsb"}):
+        draft.add(
+            "livemaker_lsb",
+            "LiveMaker 脚本",
+            0.25,
+            "发现 .lsb 脚本",
+        )
+    if "live.dll" in by_lower:
+        draft.add(
+            "livemaker_live_dll",
+            "LiveMaker 运行库",
+            0.20,
+            "发现 live.dll",
+        )
+    if exes.found("livemaker"):
+        draft.add(
+            "livemaker_exe_marker",
+            "可执行文件内 LiveMaker 标识",
+            0.15,
+            f"在 {exes.first_detail('livemaker')} 中发现 LiveMaker 标识",
+            "exe_marker",
+        )
+    return draft
+
+
 def detect_game(resolved: ResolvedInput) -> DetectionResult:
     """Detect the engine for a resolved input.
 
@@ -477,6 +977,20 @@ def detect_game(resolved: ResolvedInput) -> DetectionResult:
         _detect_tyrano(root, files, by_lower, exes),
         _detect_unity(root, files, by_lower, exes),
         _detect_rpgmaker(root, files, by_lower, exes),
+        _detect_artemis(root, files, by_lower, exes),
+        _detect_siglus(root, files, by_lower, exes),
+        _detect_fvp(root, files, by_lower, exes),
+        _detect_cmvs(root, files, by_lower, exes),
+        _detect_system35(root, files, by_lower, exes),
+        _detect_system4(root, files, by_lower, exes),
+        _detect_systemnnn(root, files, by_lower, exes),
+        _detect_bgi(root, files, by_lower, exes),
+        _detect_yuris(root, files, by_lower, exes),
+        _detect_catsystem2(root, files, by_lower, exes),
+        _detect_minori(root, files, by_lower, exes),
+        _detect_shiinario(root, files, by_lower, exes),
+        _detect_age(root, files, by_lower, exes),
+        _detect_livemaker(root, files, by_lower, exes),
     ]
     candidates = [
         draft.build() for draft in drafts if sum(e.weight for e in draft.evidence) > 0
