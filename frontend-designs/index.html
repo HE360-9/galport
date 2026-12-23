@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GalPort 前端概念评审</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3f5f9;color:#18243a;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif}
+  .wrap{max-width:1480px;margin:0 auto;padding:34px 30px 50px}
+  h1{font-size:28px;margin:0 0 8px}
+  .sub{color:#6a778d;font-size:14px;margin:0 0 26px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 34px rgba(31,50,80,.09);border:1px solid #e7ecf4;display:flex;flex-direction:column}
+  .shot{display:block;background:#0e1726;aspect-ratio:16/10;overflow:hidden}
+  .shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  .body{padding:17px 18px 18px;display:flex;flex-direction:column;flex:1}
+  .tag{font-size:11px;letter-spacing:1.4px;color:#7d8ca4;margin-bottom:6px}
+  h2{font-size:18px;margin:0 0 8px}
+  p{color:#607089;font-size:13px;line-height:1.65;margin:0 0 14px}
+  .actions{margin-top:auto;display:flex;gap:9px}
+  a.btn{text-decoration:none;font-size:12px;font-weight:700;padding:9px 12px;border-radius:9px;background:#2563eb;color:#fff}
+  a.btn.ghost{background:#f0f4fb;color:#315589}
+  .note{margin-top:28px;background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:16px 18px;color:#56657c;font-size:13px;line-height:1.8}
+  code{font-family:Consolas,monospace;background:#f3f5f9;padding:1px 5px;border-radius:4px;color:#33445c}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>GalPort 前端概念评审</h1>
+  <p class="sub">v0.6.0 · 三版桌面界面草案。都包含“粘贴 / 拖入游戏路径”的显眼入口；确定方向后再改 Tkinter 实际界面。</p>
+  <div class="grid">
+    <article class="card">
+      <a class="shot" href="design-a-light-dashboard.html"><img src="screenshots/design-a-light-dashboard.png" alt="设计 A 浅色工作台"></a>
+      <div class="body">
+        <div class="tag">CONCEPT A / LIGHT DASHBOARD</div>
+        <h2>浅色工作台</h2>
+        <p>侧边导航 + 大输入区 + 引擎/路线双卡片。信息密度适中，适合日常反复使用，也最接近传统桌面工具。</p>
+        <div class="actions"><a class="btn" href="design-a-light-dashboard.html">打开 HTML 交互稿</a><a class="btn ghost" href="screenshots/design-a-light-dashboard.png">查看 PNG</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <a class="shot" href="design-b-dark-studio.html"><img src="screenshots/design-b-dark-studio.png" alt="设计 B 深色工作室"></a>
+      <div class="body">
+        <div class="tag">CONCEPT B / DARK STUDIO</div>
+        <h2>深色工作室</h2>
+        <p>深色面板、路径输入、引擎结果和工作流日志并排。技术感更强，适合希望看到识别过程和构建日志的用户。</p>
+        <div class="actions"><a class="btn" href="design-b-dark-studio.html">打开 HTML 交互稿</a><a class="btn ghost" href="screenshots/design-b-dark-studio.png">查看 PNG</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <a class="shot" href="design-c-guided-wizard.html"><img src="screenshots/design-c-guided-wizard.png" alt="设计 C 引导式流程"></a>
+      <div class="body">
+        <div class="tag">CONCEPT C / GUIDED WIZARD</div>
+        <h2>引导式流程</h2>
+        <p>按“放入路径 → 确认引擎 → 选择路线”三步组织。更适合第一次使用、不熟悉引擎名称的用户。</p>
+        <div class="actions"><a class="btn" href="design-c-guided-wizard.html">打开 HTML 交互稿</a><a class="btn ghost" href="screenshots/design-c-guided-wizard.png">查看 PNG</a></div>
+      </div>
+    </article>
+  </div>
+  <div class="note">
+    <b>评审建议：</b>如果你希望长期使用并快速看到分析结果，优先选 A；如果喜欢深色和日志感，选 B；如果希望界面更适合第一次使用者，选 C。
+    也可以直接说“A 的布局 + B 的配色”或指出某一版的路径区、按钮、信息密度哪里要改。当前能运行的是带“粘贴地址 / 拖入路径”功能的 v0.6.0 基线版本，不包含这些新布局。
+  </div>
+</div>
+</body>
+</html>

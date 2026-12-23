@@ -7,6 +7,8 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from .errors import InputError
 
@@ -98,12 +100,38 @@ def _find_launch_exe(root: Path) -> Path | None:
     return sorted(candidates, key=lambda p: p.name.lower())[0]
 
 
+def normalize_input_text(text: str) -> str:
+    """Normalize a pasted/dropped path for the GUI and CLI.
+
+    Handles Explorer's quoted "Copy as path", file:// URIs and multi-line
+    clipboard text. Only the first non-empty line is used.
+    """
+
+    lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
+    if not lines:
+        return ""
+    value = lines[0]
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1].strip()
+    if value.lower().startswith("file://"):
+        parsed = urlparse(value)
+        path = url2pathname(parsed.path)
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            path = f"//{parsed.netloc}{path}"
+        value = path
+    return value.strip()
+
+
 def resolve_input(input_path: str | os.PathLike[str]) -> ResolvedInput:
     """Normalize a folder, executable, or .lnk to a game root.
 
     The source directory is never modified.
     """
 
+    if isinstance(input_path, str):
+        input_path = normalize_input_text(input_path)
+        if not input_path:
+            raise InputError("路径为空。")
     original = Path(input_path).expanduser()
     if not original.is_absolute():
         original = (Path.cwd() / original).resolve()

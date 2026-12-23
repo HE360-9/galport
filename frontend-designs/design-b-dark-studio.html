@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440, initial-scale=1">
+<title>GalPort · 设计 B · 深色工作室</title>
+<style>
+  :root{
+    --bg:#070b12; --panel:#0d1420; --panel-2:#101a29; --line:#1c2a3d;
+    --ink:#e6edf7; --muted:#7f90a8; --cyan:#22d3ee; --violet:#a78bfa;
+    --green:#34d399; --amber:#fbbf24; --red:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1440px;height:900px;overflow:hidden}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -8%,rgba(34,211,238,.11),transparent 65%),
+      radial-gradient(800px 500px at 88% 4%,rgba(167,139,250,.10),transparent 65%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft YaHei UI","Segoe UI","PingFang SC",sans-serif;
+    font-size:14px;
+  }
+  .app{width:1440px;height:900px;display:flex;flex-direction:column}
+  .topbar{
+    height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;
+    padding:0 28px;gap:28px;background:rgba(7,11,18,.7);backdrop-filter:blur(14px);
+  }
+  .brand{display:flex;align-items:center;gap:11px;width:210px}
+  .mark{
+    width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#22d3ee,#7c3aed);
+    display:flex;align-items:center;justify-content:center;font-weight:900;color:#071018;
+    box-shadow:0 0 28px rgba(34,211,238,.25);
+  }
+  .brand-name{font-weight:800;letter-spacing:.4px}
+  .brand-sub{font-size:10px;color:#5d708a;margin-top:2px}
+  .tabs{display:flex;gap:4px;height:100%;align-items:center}
+  .tab{padding:8px 13px;border-radius:8px;color:#8597b1;font-size:12px}
+  .tab.active{color:#e6f9ff;background:rgba(34,211,238,.1);box-shadow:inset 0 0 0 1px rgba(34,211,238,.18)}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  .status{font-size:11px;color:#8da0b8;display:flex;align-items:center;gap:7px}
+  .version{font-size:10px;color:#657892;border:1px solid var(--line);padding:5px 9px;border-radius:20px}
+  .main{flex:1;padding:24px 30px 22px;display:grid;grid-template-columns:1.1fr .9fr;gap:18px;overflow:hidden}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .panel{
+    background:linear-gradient(180deg,rgba(16,26,41,.94),rgba(11,18,30,.96));
+    border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 20px 50px rgba(0,0,0,.26);min-width:0;
+  }
+  .panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 0}
+  .panel-title{font-size:13px;font-weight:700;letter-spacing:.2px}
+  .label{font-size:10px;color:#60738d;letter-spacing:1.4px}
+  .chip{font-size:10px;padding:5px 9px;border-radius:20px;border:1px solid var(--line);color:#91a4bd;background:rgba(255,255,255,.02)}
+  .chip.cyan{color:#9cefff;border-color:rgba(34,211,238,.3);background:rgba(34,211,238,.08)}
+  .chip.green{color:#7cf1c5;border-color:rgba(52,211,153,.26);background:rgba(52,211,153,.08)}
+  .path-panel{padding:18px}
+  .drop{
+    margin-top:12px;border:1.5px dashed rgba(34,211,238,.45);border-radius:14px;
+    background:
+      linear-gradient(180deg,rgba(34,211,238,.05),rgba(34,211,238,.015)),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.015) 0 1px,transparent 1px 22px);
+    padding:18px;position:relative;
+  }
+  .drop:after{
+    content:"DROP HERE";position:absolute;right:14px;top:10px;font-family:Consolas,monospace;
+    font-size:9px;color:rgba(34,211,238,.35);letter-spacing:1.5px;
+  }
+  .drop-main{display:flex;align-items:center;gap:15px}
+  .drop-icon{
+    width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.25);color:#72eaff;flex:none;
+  }
+  .drop-title{font-weight:700;font-size:14px;margin-bottom:4px}
+  .drop-desc{font-size:12px;color:#73869f;line-height:1.5}
+  .path-row{display:flex;gap:8px;margin-top:16px}
+  .path{
+    flex:1;min-width:0;display:flex;align-items:center;gap:9px;background:#080e18;
+    border:1px solid #20334c;border-radius:9px;padding:9px 11px;
+  }
+  .path svg{width:15px;height:15px;color:#54708e;flex:none}
+  .path code{font-family:Consolas,"Cascadia Code",monospace;font-size:11px;color:#b8d4ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .btn{
+    border:0;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .btn.cyan{background:rgba(34,211,238,.16);color:#9aecff;border:1px solid rgba(34,211,238,.3)}
+  .btn.ghost{background:rgba(255,255,255,.03);color:#a6b7cb;border:1px solid var(--line)}
+  .btn.primary{background:linear-gradient(135deg,#0ea5e9,#6366f1);color:white;box-shadow:0 8px 24px rgba(14,165,233,.22)}
+  .hint{font-size:10px;color:#53657e;margin-top:10px}
+  .engine{padding:18px}
+  .engine-body{display:flex;align-items:center;gap:14px;margin-top:13px}
+  .engine-icon{
+    width:52px;height:52px;border-radius:14px;background:rgba(167,139,250,.12);
+    border:1px solid rgba(167,139,250,.25);display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:21px;color:#c9b8ff;
+  }
+  .engine-name{font-size:20px;font-weight:800;letter-spacing:-.2px}
+  .engine-meta{font-size:11px;color:#798ca5;margin-top:4px}
+  .score{margin-left:auto;text-align:right}
+  .score strong{font-size:25px;color:#7ef0c6;line-height:1;font-weight:800}
+  .score span{display:block;font-size:10px;color:#60738d;margin-top:4px}
+  .bar{height:5px;background:#111f31;border-radius:10px;margin-top:14px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:98%;background:linear-gradient(90deg,#22d3ee,#34d399);border-radius:10px}
+  .ev-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:14px}
+  .ev{font-size:11px;color:#93a6be;display:flex;align-items:center;gap:7px}
+  .ev:before{content:"";width:5px;height:5px;background:#34d399;border-radius:50%;box-shadow:0 0 8px rgba(52,211,153,.7);flex:none}
+  .route{padding:18px}
+  .route-main{
+    margin-top:12px;border-radius:12px;padding:15px;
+    background:linear-gradient(135deg,rgba(14,165,233,.1),rgba(99,102,241,.1));
+    border:1px solid rgba(99,102,241,.2);
+  }
+  .route-name{font-size:17px;font-weight:800;color:#dff8ff}
+  .route-desc{font-size:11px;color:#91a6bf;margin-top:5px;line-height:1.55}
+  .route-meta{display:flex;gap:6px;margin-top:13px;flex-wrap:wrap}
+  .meta-chip{font-size:9px;padding:5px 7px;border-radius:6px;background:rgba(255,255,255,.045);color:#93a8c1;border:1px solid rgba(255,255,255,.06)}
+  .actions{display:flex;gap:9px;margin-top:14px}
+  .warn-box{
+    margin-top:12px;border:1px solid rgba(251,191,36,.18);background:rgba(251,191,36,.05);
+    border-radius:10px;padding:10px 11px;font-size:10px;color:#c5a15c;line-height:1.6;
+  }
+  .log{padding:16px 18px 18px;flex:1;min-height:0}
+  .log-box{
+    margin-top:11px;border:1px solid #16273b;background:#060b12;border-radius:10px;
+    padding:12px;font-family:Consolas,"Cascadia Code",monospace;font-size:10px;line-height:1.85;
+    color:#7992ae;height:184px;overflow:hidden;
+  }
+  .log-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ok{color:#6ee7b7}.cy{color:#67e8f9}.vi{color:#c4b5fd}.dim{color:#4f647e}
+  .design-tag{
+    position:fixed;left:28px;bottom:16px;font-size:9px;letter-spacing:2px;color:#3f5570;
+    font-family:Consolas,monospace;
+  }
+  .mini-stats{display:flex;gap:8px;margin-top:14px}
+  .mini-stat{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:9px;padding:8px 10px;flex:1}
+  .mini-stat b{display:block;font-size:14px;color:#cfe2f5;letter-spacing:-.2px}
+  .mini-stat span{display:block;font-size:9px;color:#5d718a;margin-top:3px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">G</div>
+      <div><div class="brand-name">GalPort</div><div class="brand-sub">ANDROID PORT STUDIO</div></div>
+    </div>
+    <div class="tabs">
+      <div class="tab active">工作台</div>
+      <div class="tab">引擎识别</div>
+      <div class="tab">数据打包</div>
+      <div class="tab">Ren'Py 构建</div>
+      <div class="tab">运行时目录</div>
+    </div>
+    <div class="top-right">
+      <div class="status"><span class="status-dot"></span> 本地引擎就绪</div>
+      <div class="version">v0.6.0</div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="col">
+      <section class="panel path-panel">
+        <div class="label">INPUT / 游戏输入</div>
+        <div class="drop">
+          <div class="drop-main">
+            <div class="drop-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+            </div>
+            <div>
+              <div class="drop-title">拖入游戏目录、exe 或 .lnk</div>
+              <div class="drop-desc">或从资源管理器复制路径后粘贴。GalPort 只读取，不会修改源目录。</div>
+            </div>
+          </div>
+          <div class="path-row">
+            <div class="path">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h6l2 2h8v10H4V7Z"/></svg>
+              <code>E:\月姫 Ver0.91\月姫 Ver0.91</code>
+            </div>
+            <div class="btn cyan">粘贴地址</div>
+            <div class="btn ghost">浏览…</div>
+          </div>
+          <div class="hint">支持 Ctrl+V 粘贴；拖拽接口会在最终版本中直接写入路径输入框。</div>
+        </div>
+      </section>
+
+      <section class="panel engine">
+        <div class="panel-head" style="padding:0">
+          <div class="panel-title">识别结果</div>
+          <span class="chip green">识别完成</span>
+        </div>
+        <div class="engine-body">
+          <div class="engine-icon">N</div>
+          <div>
+            <div class="engine-name">NScripter / ONScripter</div>
+            <div class="engine-meta">NScripter 2.61 · 4:3 · GBK 脚本 · 20 个候选引擎</div>
+          </div>
+          <div class="score"><strong>98%</strong><span>置信度</span></div>
+        </div>
+        <div class="bar"><i></i></div>
+        <div class="ev-list">
+          <div class="ev">发现 arc.nsa 与 0.txt</div>
+          <div class="ev">主程序内 NScripter Version 2.61</div>
+          <div class="ev">字体 微软简楷体.TTF</div>
+          <div class="ev">候选引擎没有明显歧义</div>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat"><b>376.1 MB</b><span>游戏体积</span></div>
+          <div class="mini-stat"><b>2.61</b><span>引擎版本</span></div>
+          <div class="mini-stat"><b>GBK</b><span>脚本编码</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel route">
+        <div class="panel-head" style="padding:0">
+          <div class="panel-title">推荐路线</div>
+          <span class="chip green">已验证</span>
+        </div>
+        <div class="route-main">
+          <div class="route-name">OnscripterYuri 运行时</div>
+          <div class="route-desc">可以生成清理后的安卓数据包，或直接封装单游戏 APK。源目录保持不变。</div>
+          <div class="route-meta">
+            <span class="meta-chip">低工作量</span>
+            <span class="meta-chip">数据目录</span>
+            <span class="meta-chip">单游戏 APK</span>
+            <span class="meta-chip">GPL-2.0 运行时</span>
+          </div>
+        </div>
+        <div class="actions">
+          <div class="btn primary">生成运行时数据包</div>
+          <div class="btn ghost">生成单游戏 APK</div>
+        </div>
+        <div class="warn-box">旧式 GBK 字体在 Android 上可能显示为方框；单 APK 封装时建议用 --font 指定 Unicode 中文字体。</div>
+      </section>
+
+      <section class="panel log">
+        <div class="panel-head" style="padding:0">
+          <div class="panel-title">工作流日志</div>
+          <span class="chip">LOCAL</span>
+        </div>
+        <div class="log-box">
+          <div class="log-line"><span class="dim">[19:02:11]</span> <span class="cy">scan</span> E:\月姫 Ver0.91\月姫 Ver0.91</div>
+          <div class="log-line"><span class="dim">[19:02:11]</span> <span class="ok">✓</span> matched 4 evidence items</div>
+          <div class="log-line"><span class="dim">[19:02:11]</span> <span class="ok">✓</span> engine: NScripter 2.61</div>
+          <div class="log-line"><span class="dim">[19:02:12]</span> <span class="vi">route</span> OnscripterYuri runtime</div>
+          <div class="log-line"><span class="dim">[19:02:12]</span> <span class="dim">note</span> legacy GBK font detected</div>
+          <div class="log-line"><span class="dim">[19:02:12]</span> <span class="cy">ready</span> waiting for user action</div>
+          <div class="log-line"><span class="dim">[19:02:12]</span> <span class="dim">privacy</span> no upload, no DRM bypass</div>
+          <div class="log-line"><span class="dim">[19:02:12]</span> <span class="dim">version</span> galport 0.6.0</div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="design-tag">CONCEPT B / DARK STUDIO</div>
+</body>
+</html>

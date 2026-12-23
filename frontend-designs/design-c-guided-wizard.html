@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440, initial-scale=1">
+<title>GalPort · 设计 C · 引导式流程</title>
+<style>
+  :root{
+    --bg:#f7f3ea; --paper:#fffdf8; --ink:#20322e; --muted:#78867f;
+    --line:#e7e1d5; --teal:#0f766e; --teal-soft:#e6f4f0; --amber:#c47b12;
+    --amber-soft:#fff4df; --green:#15805f; --green-soft:#e7f6ef;
+    --shadow:0 18px 45px rgba(40,52,44,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1440px;height:900px;overflow:hidden}
+  body{
+    background:
+      radial-gradient(700px 450px at 92% 6%,rgba(196,123,18,.07),transparent 70%),
+      radial-gradient(700px 450px at 6% 95%,rgba(15,118,110,.07),transparent 70%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft YaHei UI","Segoe UI","PingFang SC",sans-serif;
+    font-size:14px;
+  }
+  .page{width:1440px;height:900px;display:flex;flex-direction:column}
+  .header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 42px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:38px;height:38px;border-radius:12px;background:var(--teal);color:white;
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;
+    box-shadow:0 8px 18px rgba(15,118,110,.22);
+  }
+  .brand-name{font-size:17px;font-weight:800;letter-spacing:.2px}
+  .brand-sub{font-size:10px;color:#84918a;margin-top:3px}
+  .header-right{display:flex;align-items:center;gap:10px}
+  .local-chip{font-size:11px;color:#55665f;border:1px solid var(--line);background:rgba(255,255,255,.6);padding:7px 11px;border-radius:20px}
+  .version{font-size:10px;color:#8a958e}
+  .progress-wrap{display:flex;justify-content:center;padding:4px 0 14px}
+  .progress{width:1020px;display:flex;align-items:center;gap:0}
+  .p-item{display:flex;align-items:center;gap:9px;color:#a19c90;font-size:12px;white-space:nowrap}
+  .p-item.active{color:var(--teal);font-weight:700}
+  .p-item.done{color:#4e7e70}
+  .p-num{
+    width:24px;height:24px;border-radius:50%;border:1.5px solid #d8d1c3;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:700;background:#fffaf2;color:#9c9689;
+  }
+  .p-item.active .p-num{border-color:var(--teal);background:var(--teal);color:white}
+  .p-item.done .p-num{border-color:#73a99b;background:#e8f4f0;color:var(--teal)}
+  .p-line{width:90px;height:1px;background:#ded8cc;margin:0 14px}
+  .main{width:1120px;margin:0 auto;flex:1;overflow:hidden}
+  .step{display:grid;grid-template-columns:38px 1fr;gap:18px;margin-bottom:14px}
+  .rail{display:flex;flex-direction:column;align-items:center}
+  .num{
+    width:32px;height:32px;border-radius:50%;background:var(--teal);color:white;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;
+    box-shadow:0 8px 18px rgba(15,118,110,.18);flex:none;
+  }
+  .num.done{background:#e7f4f0;color:var(--teal);border:1px solid #b9dbd2;box-shadow:none}
+  .rail-line{width:1px;flex:1;background:linear-gradient(#d8efe9,#e8e1d4);margin:7px 0}
+  .card{
+    background:var(--paper);border:1px solid rgba(255,255,255,.8);border-radius:18px;
+    box-shadow:var(--shadow);padding:18px 20px;min-width:0;
+  }
+  .step-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+  .kicker{font-size:10px;letter-spacing:1.6px;color:#a39b8d;margin-bottom:5px}
+  h2{margin:0;font-size:17px;letter-spacing:-.2px}
+  .card-note{font-size:11px;color:#8a948d;margin-top:5px;line-height:1.55}
+  .chipline{display:flex;gap:7px;align-items:center}
+  .chip{font-size:10px;padding:5px 9px;border-radius:20px;border:1px solid var(--line);color:#6d7a73;background:#fbf8f1}
+  .chip.teal{background:var(--teal-soft);color:var(--teal);border-color:#cde7e0}
+  .chip.green{background:var(--green-soft);color:var(--green);border-color:#cbe6d8}
+  .chip.amber{background:var(--amber-soft);color:var(--amber);border-color:#f0deb9}
+  .drop{
+    border:1.5px dashed #9dc3b9;border-radius:14px;background:linear-gradient(180deg,#f6fcf9,#f1faf7);
+    padding:15px 16px;
+  }
+  .drop-top{display:flex;align-items:center;gap:13px}
+  .drop-icon{
+    width:43px;height:43px;border-radius:13px;background:var(--teal-soft);color:var(--teal);
+    display:flex;align-items:center;justify-content:center;flex:none;
+  }
+  .drop-title{font-weight:700;font-size:13px;margin-bottom:3px}
+  .drop-hint{font-size:11px;color:#819189}
+  .pathrow{display:flex;align-items:center;gap:8px;margin-top:13px}
+  .pathbox{
+    flex:1;min-width:0;background:white;border:1px solid #d7e7e1;border-radius:9px;
+    display:flex;align-items:center;gap:9px;padding:9px 11px;
+  }
+  .pathbox svg{width:15px;height:15px;color:#7e9790;flex:none}
+  .pathbox code{font-family:Consolas,"Cascadia Code",monospace;font-size:11px;color:#315149;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{border:0;border-radius:9px;padding:9px 12px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn.teal{background:var(--teal);color:white;box-shadow:0 7px 16px rgba(15,118,110,.18)}
+  .btn.outline{background:white;border:1px solid #d8e7e2;color:#46665e}
+  .btn.amber{background:#fff4df;border:1px solid #f0deba;color:#a56b13}
+  .engine-row{display:flex;align-items:center;gap:13px;margin-bottom:12px}
+  .engine-icon{
+    width:45px;height:45px;border-radius:13px;background:#e9e7ff;color:#5a52c2;
+    display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex:none;
+  }
+  .engine-name{font-size:18px;font-weight:800}
+  .engine-meta{font-size:11px;color:#7c8a83;margin-top:3px}
+  .confidence{margin-left:auto;text-align:right}
+  .confidence strong{font-size:22px;color:var(--green);line-height:1}
+  .confidence span{display:block;font-size:10px;color:#8b968e;margin-top:3px}
+  .meter{height:5px;background:#eef1e8;border-radius:10px;overflow:hidden;margin-bottom:12px}
+  .meter>i{display:block;height:100%;width:98%;background:linear-gradient(90deg,#4fb3a3,#12805f);border-radius:10px}
+  .ev-row{display:flex;flex-wrap:wrap;gap:7px}
+  .ev{font-size:10px;color:#566961;background:#f8f6ef;border:1px solid #ece6da;border-radius:7px;padding:6px 8px}
+  .route{
+    border-radius:14px;background:linear-gradient(135deg,#104e47,#0e5f58);color:#e8fbf7;
+    padding:15px 16px;display:flex;align-items:center;gap:16px;
+  }
+  .route-left{flex:1;min-width:0}
+  .route-name{font-size:17px;font-weight:800;letter-spacing:-.2px}
+  .route-desc{font-size:11px;color:#b9ded7;line-height:1.55;margin-top:5px}
+  .route-badges{display:flex;gap:6px;margin-top:10px}
+  .rbadge{font-size:9px;padding:4px 7px;border-radius:5px;background:rgba(255,255,255,.1);color:#d5efea}
+  .route-actions{display:flex;flex-direction:column;gap:8px;width:190px;flex:none}
+  .route-actions .btn{justify-content:center}
+  .warnline{
+    display:flex;align-items:flex-start;gap:8px;margin-top:11px;padding:9px 10px;border-radius:9px;
+    background:#fff8e9;border:1px solid #f0dfbc;color:#8a621d;font-size:10px;line-height:1.55;
+  }
+  .warnline svg{width:14px;height:14px;flex:none;margin-top:1px}
+  .footer{height:42px;display:flex;justify-content:center;align-items:center;color:#999488;font-size:10px}
+  .design-tag{position:fixed;left:42px;bottom:12px;font-size:10px;letter-spacing:1.6px;color:#b1a999}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="brand">
+      <div class="logo">G</div>
+      <div><div class="brand-name">GalPort</div><div class="brand-sub">PC GALGAME → ANDROID</div></div>
+    </div>
+    <div class="header-right">
+      <div class="local-chip">本地处理 · 不上传 · 仅处理授权游戏</div>
+      <div class="version">v0.6.0</div>
+    </div>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress">
+      <div class="p-item active"><div class="p-num">1</div> 放入游戏路径</div>
+      <div class="p-line"></div>
+      <div class="p-item"><div class="p-num">2</div> 确认引擎</div>
+      <div class="p-line"></div>
+      <div class="p-item"><div class="p-num">3</div> 选择安卓路线</div>
+    </div>
+  </div>
+
+  <main class="main">
+    <section class="step">
+      <div class="rail"><div class="num">1</div><div class="rail-line"></div></div>
+      <div class="card">
+        <div class="step-top">
+          <div>
+            <div class="kicker">STEP 01 / INPUT</div>
+            <h2>把游戏路径放进来</h2>
+            <div class="card-note">支持游戏目录、exe 或 .lnk；可以直接粘贴路径，也可以拖入文件或文件夹。</div>
+          </div>
+          <div class="chipline"><span class="chip teal">粘贴 / 拖入</span></div>
+        </div>
+        <div class="drop">
+          <div class="drop-top">
+            <div class="drop-icon">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+            </div>
+            <div>
+              <div class="drop-title">拖入游戏目录、exe 或 .lnk</div>
+              <div class="drop-hint">不会修改源目录；本地识别，不上传游戏文件。</div>
+            </div>
+          </div>
+          <div class="pathrow">
+            <div class="pathbox">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h6l2 2h8v10H4V7Z"/></svg>
+              <code>E:\月姫 Ver0.91\月姫 Ver0.91</code>
+            </div>
+            <div class="btn teal">粘贴地址</div>
+            <div class="btn outline">浏览文件</div>
+            <div class="btn outline">浏览文件夹</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="rail"><div class="num done">2</div><div class="rail-line"></div></div>
+      <div class="card">
+        <div class="step-top">
+          <div>
+            <div class="kicker">STEP 02 / DETECT</div>
+            <h2>已识别引擎</h2>
+          </div>
+          <span class="chip green">97% 以上</span>
+        </div>
+        <div class="engine-row">
+          <div class="engine-icon">N</div>
+          <div>
+            <div class="engine-name">NScripter / ONScripter</div>
+            <div class="engine-meta">NScripter 2.61 · 4:3 · GBK 脚本</div>
+          </div>
+          <div class="confidence"><strong>98%</strong><span>置信度</span></div>
+        </div>
+        <div class="meter"><i></i></div>
+        <div class="ev-row">
+          <span class="ev">arc.nsa</span><span class="ev">0.txt</span><span class="ev">NScrflog.dat</span>
+          <span class="ev">NScripter Version 2.61</span><span class="ev">无引擎歧义</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="rail"><div class="num done">3</div></div>
+      <div class="card">
+        <div class="step-top">
+          <div>
+            <div class="kicker">STEP 03 / ROUTE</div>
+            <h2>推荐的安卓路线</h2>
+            <div class="card-note">这条路线和当前引擎最匹配，先跑通数据，再决定是否封装单游戏 APK。</div>
+          </div>
+          <span class="chip teal">低工作量</span>
+        </div>
+        <div class="route">
+          <div class="route-left">
+            <div class="route-name">OnscripterYuri 运行时</div>
+            <div class="route-desc">生成清理后的安卓数据包，或封装单游戏 APK。需要 JDK / Android build-tools / apktool 时才会使用完整构建链。</div>
+            <div class="route-badges"><span class="rbadge">数据目录</span><span class="rbadge">单 APK</span><span class="rbadge">GPL-2.0</span></div>
+          </div>
+          <div class="route-actions">
+            <div class="btn teal">生成运行时数据包</div>
+            <div class="btn amber">生成单游戏 APK</div>
+          </div>
+        </div>
+        <div class="warnline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5"/><path d="M12 17h.01"/><path d="M10.3 3.9 2.6 18a1.5 1.5 0 0 0 1.3 2.2h16.2a1.5 1.5 0 0 0 1.3-2.2L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+          <span>旧式 GBK 字体可能没有 Unicode cmap，Android 上会显示为方框；单 APK 封装时可用 --font 指定 Unicode 中文字体。</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">概念稿 C · 最终交互会保留完整的路径粘贴、拖拽、运行时目录和 Ren'Py 构建入口</div>
+</div>
+<div class="design-tag">CONCEPT C</div>
+</body>
+</html>

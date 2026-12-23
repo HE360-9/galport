@@ -25,6 +25,9 @@ classifiers = [
 [project.scripts]
 galport = "galport.cli:main"
 
+[project.optional-dependencies]
+gui = ["tkinterdnd2>=0.7.0"]
+
 [tool.setuptools]
 packages = ["galport"]
 

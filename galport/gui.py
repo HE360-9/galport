@@ -1,4 +1,4 @@
-"""Small Tkinter front-end for GalPort (standard library only)."""
+"""Tkinter front-end for GalPort; drag-and-drop is optional."""
 
 from __future__ import annotations
 
@@ -19,9 +19,15 @@ from .models import BuildOptions
 from .planner import build_plan
 from .runtime_catalog import catalog_text
 from .service import scan_game
-from .shortcut import resolve_input
+from .shortcut import normalize_input_text, resolve_input
 from .standalone import build_standalone_nscripter
 from .toolchain import discover_toolchain
+
+try:
+    from tkinterdnd2 import DND_FILES, TkinterDnD
+except ImportError:  # drag-and-drop is optional for source installs
+    DND_FILES = None
+    TkinterDnD = None
 
 
 class GalPortApp:
@@ -37,7 +43,9 @@ class GalPortApp:
             pass
 
         self.path_var = tk.StringVar()
-        self.status_var = tk.StringVar(value="选择一个游戏目录、exe 或 .lnk 快捷方式。")
+        self.status_var = tk.StringVar(
+            value="粘贴或拖入游戏路径，也可以选择游戏目录、exe 或 .lnk 快捷方式。"
+        )
         self.sdk_var = tk.StringVar(value=os.environ.get("GALPORT_RENPY_SDK", ""))
         self.build_output_var = tk.StringVar(
             value=str(Path.cwd() / "galport-build-out")
@@ -53,6 +61,7 @@ class GalPortApp:
 
         self._build_ui()
         self._build_menu()
+        self._register_drop()
 
     def _build_menu(self) -> None:
         menubar = tk.Menu(self.root)
@@ -65,6 +74,41 @@ class GalPortApp:
 
     def show_catalog(self) -> None:
         self._append_text("\n\n" + catalog_text())
+
+    def _register_drop(self) -> None:
+        if DND_FILES is None:
+            return
+        try:
+            self.root.drop_target_register(DND_FILES)
+            self.root.dnd_bind("<<Drop>>", self._on_drop)
+        except (AttributeError, tk.TclError):
+            pass
+
+    def _on_drop(self, event):
+        try:
+            paths = self.root.tk.splitlist(event.data)
+        except tk.TclError:
+            paths = [event.data]
+        if not paths:
+            return getattr(event, "action", None)
+        value = normalize_input_text(str(paths[0]))
+        if value:
+            self.path_var.set(value)
+            self.analyze()
+        return getattr(event, "action", None)
+
+    def paste_path(self) -> None:
+        try:
+            text = self.root.clipboard_get()
+        except tk.TclError:
+            messagebox.showinfo("剪贴板为空", "请先从资源管理器复制游戏目录、exe 或 .lnk 路径。")
+            return
+        value = normalize_input_text(text)
+        if not value:
+            messagebox.showinfo("剪贴板为空", "剪贴板里没有可用的路径。")
+            return
+        self.path_var.set(value)
+        self.analyze()
 
     def _build_ui(self) -> None:
         header = ttk.Frame(self.root, padding=(14, 12, 14, 6))
@@ -91,11 +135,18 @@ class GalPortApp:
         body = ttk.Frame(self.root, padding=(14, 0, 14, 10))
         body.pack(fill="both", expand=True)
 
-        input_frame = ttk.LabelFrame(body, text="游戏输入", padding=10)
+        input_frame = ttk.LabelFrame(
+            body,
+            text="游戏输入（可粘贴路径；安装拖拽支持后也可直接拖入文件/文件夹）",
+            padding=10,
+        )
         input_frame.pack(fill="x")
         entry = ttk.Entry(input_frame, textvariable=self.path_var)
         entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
         entry.bind("<Return>", lambda _event: self.analyze())
+        ttk.Button(input_frame, text="粘贴地址", command=self.paste_path).pack(
+            side="left", padx=(0, 6)
+        )
         ttk.Button(input_frame, text="选择文件夹", command=self.choose_folder).pack(side="left")
         ttk.Button(input_frame, text="选择 exe / .lnk", command=self.choose_file).pack(
             side="left", padx=(6, 0)
@@ -740,6 +791,6 @@ class StandaloneDialog(tk.Toplevel):
 
 
 def launch_gui() -> None:
-    root = tk.Tk()
+    root = TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
     GalPortApp(root)
     root.mainloop()

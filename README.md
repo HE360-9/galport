@@ -36,7 +36,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 快速开始
 
-环境：Python 3.10+；Windows 下可以使用 Tkinter GUI。当前没有第三方 Python 依赖。
+环境：Python 3.10+；Windows 下可以使用 Tkinter GUI。核心没有第三方 Python 依赖；源运行时要启用“拖入路径”需安装可选 GUI 依赖 `tkinterdnd2`，打包版已经内置。
 
 ```powershell
 cd E:\项目\galport
@@ -51,7 +51,26 @@ python -m galport engines
 
 # 启动 GUI
 python -m galport gui
+
+# 源运行安装拖拽支持（可选）
+python -m pip install -e ".[gui]"
 ```
+
+### Windows 便携版
+
+仓库提供 PyInstaller 构建脚本：
+
+```powershell
+python -m pip install pyinstaller tkinterdnd2
+powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 -Python "D:\91\python.exe" -Zip
+```
+
+输出是 `dist\GalPort\GalPort.exe`（目录版），以及 `release\GalPort-<版本>-win64-portable.zip`。
+
+这里的构建使用 **onedir** 而不是 onefile：onefile 在当前环境的非 ASCII（中文）路径下启动会报
+`Could not create temporary directory!`，目录版可以从中文路径运行。分发时请保留 `GalPort.exe` 和 `_internal` 目录的相对位置。
+
+前端三版概念稿在 [frontend-designs/index.html](frontend-designs/index.html)，包含“粘贴 / 拖入游戏路径”的界面方案，供选择后再实现到实际 GUI。
 
 也可以安装为命令：
 
@@ -316,6 +335,7 @@ python -m galport gui
 GUI 支持：
 
 - 选择目录或 exe/.lnk
+- 路径框支持直接 Ctrl+V；“粘贴地址”按钮读取剪贴板；打包版内置拖拽，可把游戏目录、exe 或 .lnk 拖入窗口
 - 分析引擎
 - 查看路线、证据和警告
 - 保存分析 JSON
@@ -386,7 +406,7 @@ galport/
 │  ├─ standalone.py     NScripter 单游戏 APK 打包流水线
 │  ├─ runtime_catalog.py 多引擎运行时/兼容性目录
 │  ├─ toolchain.py      JDK / build-tools / apktool 查找
-│  ├─ backends/         后端插件：Ren'Py / NScripter / KiriKiri
+│  ├─ backends/         后端插件：Ren'Py / NScripter / KiriKiri / Tyranor
 │  ├─ data/             启动器 dex + manifest 模板
 │  ├─ wrapper/          GalPortLauncher.java 源码
 │  ├─ shortcut.py       .lnk / exe / 文件夹输入解析
@@ -394,6 +414,10 @@ galport/
 │  ├─ formatting.py     文本输出
 │  ├─ cli.py            命令行
 │  └─ gui.py            Tkinter GUI
+├─ scripts/             Windows 打包脚本
+├─ packaging/           便携版说明
+├─ frontend-designs/    三版前端概念稿和截图
+├─ galport_app.py       桌面版入口
 ├─ tests/               单元测试
 ├─ docs/                架构与路线图
 ├─ pyproject.toml

@@ -6,11 +6,27 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from galport.shortcut import resolve_input
+from galport.shortcut import normalize_input_text, resolve_input
 from tests.helpers import make_game
 
 
 class ShortcutTests(unittest.TestCase):
+    def test_normalize_quoted_clipboard_path(self) -> None:
+        self.assertEqual(normalize_input_text('  "C:\\Games\\My Game"  \n'), "C:\\Games\\My Game")
+
+    def test_normalize_file_uri(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "my game"
+            root.mkdir()
+            normalized = normalize_input_text(root.as_uri())
+            self.assertEqual(Path(normalized).resolve(), root.resolve())
+
+    def test_resolve_quoted_path(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = make_game(Path(temp) / "game", {"Game.exe": b"exe"})
+            resolved = resolve_input(f'"{root}"')
+            self.assertEqual(resolved.root, root)
+
     def test_folder_input(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = make_game(Path(temp) / "game", {"Game.exe": b"exe"})
