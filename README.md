@@ -2,6 +2,8 @@
 
 **PC Galgame → Android 路线识别与本地打包工具**（v0.6.1 Alpha）
 
+[GitHub 仓库](https://github.com/HE360-9/galport) · [Releases](https://github.com/HE360-9/galport/releases)
+
 GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快捷方式，自动判断它使用什么引擎，然后选择最省钱、最现实的 Android 路线，并尽可能把下一步做成可重复的工作流。
 
 它不是一个“把任意 exe 变成 APK”的通用二进制转译器。真正能自动化的是**引擎识别、运行时选择、数据清洗、官方构建工具编排和打包检查**；不同引擎的可行路线差别很大。
@@ -39,15 +41,15 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 环境：Python 3.10+；主界面使用 CustomTkinter。核心逻辑没有第三方 Python 依赖；源运行 GUI 需要安装 `.[gui]`（customtkinter、pillow、tkinterdnd2），打包版已经内置。没有 CustomTkinter 时会回退到旧版 Tkinter 界面。
 
 ```powershell
-cd E:\项目\galport
+cd D:\GalPort
 
 # 从源码直接运行，无需安装
 python -m galport --help
-python -m galport scan "C:\Users\ASUS\Desktop\Tsukihime.lnk"
+python -m galport scan "D:\Games\Tsukihime.lnk"
 python -m galport engines
 
 # 也可以使用仓库根目录的批处理入口
-.\galport.cmd scan "C:\Users\ASUS\Desktop\Tsukihime.lnk"
+.\galport.cmd scan "D:\Games\Tsukihime.lnk"
 
 # 启动 GUI
 python -m galport gui
@@ -84,7 +86,7 @@ galport scan "E:\月姫 Ver0.91\月姫 Ver0.91"
 ### 1. 识别引擎和路线
 
 ```powershell
-python -m galport scan "C:\Users\ASUS\Desktop\Tsukihime.lnk"
+python -m galport scan "D:\Games\Tsukihime.lnk"
 ```
 
 输出包括：
@@ -101,7 +103,7 @@ python -m galport scan "C:\Users\ASUS\Desktop\Tsukihime.lnk"
 
 ```powershell
 python -m galport scan "..." --json
-python -m galport scan "..." --save-plan "E:\项目\port-plan.json"
+python -m galport scan "..." --save-plan "D:\GalPort\port-plan.json"
 ```
 
 ### 1.5 多引擎运行时目录（v0.5）
@@ -132,8 +134,8 @@ python -m galport engines
 ### 2. 生成运行时数据包（NScripter / KiriKiri / Tyranor-Next）
 
 ```powershell
-python -m galport prepare "C:\Users\ASUS\Desktop\Tsukihime.lnk" `
-  --output "E:\项目\galport-out" `
+python -m galport prepare "D:\Games\Tsukihime.lnk" `
+  --output "D:\GalPort-out" `
   --zip `
   --ack-rights
 ```
@@ -142,7 +144,7 @@ KiriKiri 也一样：
 
 ```powershell
 python -m galport prepare "D:\Games\SomeKiriGame" `
-  --output "E:\项目\galport-out" `
+  --output "D:\GalPort-out" `
   --zip `
   --ack-rights
 ```
@@ -150,7 +152,7 @@ python -m galport prepare "D:\Games\SomeKiriGame" `
 输出结构：
 
 ```text
-E:\项目\galport-out\
+D:\GalPort-out\
 ├─ Tsukihime-Android\
 │  ├─ README_ANDROID.txt
 │  ├─ manifest.json
@@ -187,7 +189,7 @@ Tyranor-Next 引擎（Artemis、Siglus、BGI、CatSystem2 等）同样使用 `pr
 
 ```powershell
 python -m galport prepare "D:\Games\SomeArtemisGame" `
-  --output "E:\项目\tyranor-out" `
+  --output "D:\GalPort\tyranor-out" `
   --zip `
   --ack-rights
 ```
@@ -228,7 +230,7 @@ Tyranor 数据包的行为和 NScripter 数据包不同：
 ```powershell
 python -m galport build "E:\Games\MyRenPyGame" `
   --renpy-sdk "C:\renpy-sdk" `
-  --output "E:\项目\renpy-dist" `
+  --output "D:\GalPort\renpy-dist" `
   --dry-run `
   --ack-rights
 ```
@@ -239,20 +241,20 @@ python -m galport build "E:\Games\MyRenPyGame" `
 # 通用 APK
 python -m galport build "E:\Games\MyRenPyGame" `
   --renpy-sdk "C:\renpy-sdk" `
-  --output "E:\项目\renpy-dist" `
+  --output "D:\GalPort\renpy-dist" `
   --ack-rights
 
 # Play AAB
 python -m galport build "E:\Games\MyRenPyGame" `
   --renpy-sdk "C:\renpy-sdk" `
-  --output "E:\项目\renpy-dist" `
+  --output "D:\GalPort\renpy-dist" `
   --bundle `
   --ack-rights
 
 # 构建、安装到设备并启动
 python -m galport build "E:\Games\MyRenPyGame" `
   --renpy-sdk "C:\renpy-sdk" `
-  --output "E:\项目\renpy-dist" `
+  --output "D:\GalPort\renpy-dist" `
   --install --launch `
   --ack-rights
 ```
@@ -288,12 +290,12 @@ GALPORT_APKTOOL      apktool.jar
 最小命令：
 
 ```powershell
-python -m galport standalone "C:\Users\ASUS\Desktop\Tsukihime.lnk" `
-  --runtime-apk "C:\galport-tools\onsyuri.apk" `
-  --jdk "C:\galport-tools\jdk\jdk-21.0.13.1+2" `
-  --android-sdk "C:\galport-tools\android-sdk" `
-  --apktool "C:\galport-tools\apktool.jar" `
-  --output "C:\galport-tools\standalone-out" `
+python -m galport standalone "D:\Games\Tsukihime.lnk" `
+  --runtime-apk "C:\Tools\galport\onsyuri.apk" `
+  --jdk "C:\Tools\galport\jdk\jdk-21.0.13.1+2" `
+  --android-sdk "C:\Tools\galport\android-sdk" `
+  --apktool "C:\Tools\galport\apktool.jar" `
+  --output "C:\Tools\galport\standalone-out" `
   --ack-rights
 ```
 

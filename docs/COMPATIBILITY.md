@@ -90,7 +90,7 @@ Reference: [Tyranor-Next README / supported-engine table](https://github.com/SIR
 
 ```powershell
 python -m galport prepare "D:\Games\SomeArtemisGame" `
-  --output "E:\项目\tyranor-out" `
+  --output "D:\GalPort\tyranor-out" `
   --zip `
   --ack-rights
 ```

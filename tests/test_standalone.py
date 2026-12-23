@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 import zipfile
@@ -40,10 +41,15 @@ class StandaloneHelperTests(unittest.TestCase):
         self.assertIn("com.yuri.onscripter.GalPortLauncher", text)
 
     def test_font_unicode_cmap_detection(self) -> None:
-        old_font = Path(r"E:\月姫 Ver0.91\月姫 Ver0.91\微软简楷体.TTF")
-        if old_font.is_file():
-            self.assertFalse(_font_has_unicode_cmap(old_font))
-        unicode_font = Path(r"C:\Windows\Fonts\simkai.ttf")
+        old_font_env = os.environ.get("GALPORT_TEST_OLD_FONT")
+        if old_font_env:
+            old_font = Path(old_font_env)
+            if old_font.is_file():
+                self.assertFalse(_font_has_unicode_cmap(old_font))
+        unicode_font_env = os.environ.get(
+            "GALPORT_TEST_UNICODE_FONT", r"C:\Windows\Fonts\simkai.ttf"
+        )
+        unicode_font = Path(unicode_font_env)
         if unicode_font.is_file():
             self.assertTrue(_font_has_unicode_cmap(unicode_font))
 

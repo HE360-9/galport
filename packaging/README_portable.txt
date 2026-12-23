@@ -29,4 +29,4 @@ GalPort 0.6.1 - Windows 便携版
  - 外部运行时及具体游戏的兼容性需要真机测试。
 
 版本：0.6.1
-仓库：E:\项目\galport
+仓库：https://github.com/HE360-9/galport
