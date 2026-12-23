@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440, initial-scale=1">
+<title>GalPort · 设计 D · 白蓝极简</title>
+<style>
+  :root{
+    --blue:#0876e8; --blue-dark:#075db5; --blue-soft:#edf6ff;
+    --pink:#ff87af; --pink-soft:#fff1f6;
+    --ink:#1c2d42; --muted:#788a9e; --line:#e4edf7;
+    --bg:#f8fcff; --white:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1440px;height:900px;overflow:hidden}
+  body{
+    background:
+      radial-gradient(680px 380px at 15% -10%,rgba(8,118,232,.08),transparent 70%),
+      radial-gradient(500px 300px at 92% 6%,rgba(255,135,175,.07),transparent 70%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft YaHei UI","Segoe UI","PingFang SC",sans-serif;
+    font-size:14px;
+  }
+  .page{height:900px;display:flex;flex-direction:column}
+  .topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 46px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand svg{width:40px;height:40px;display:block}
+  .brand-name{font-size:19px;font-weight:800;letter-spacing:.2px}
+  .brand-sub{font-size:10px;color:#8797a9;margin-top:2px;letter-spacing:.3px}
+  nav{display:flex;gap:30px;color:#5e7188;font-size:13px;margin-left:40px}
+  nav span{position:relative}
+  nav span.active{color:var(--blue);font-weight:700}
+  nav span.active:after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:2px;border-radius:2px;background:var(--blue)}
+  .top-right{display:flex;align-items:center;gap:14px;font-size:11px;color:#8b9aab}
+  .main{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:0 30px 22px;text-align:center;
+  }
+  .title{font-size:37px;line-height:1.22;font-weight:800;letter-spacing:-.8px;margin:0 0 10px}
+  .title em{font-style:normal;color:var(--blue)}
+  .sub{font-size:14px;color:#72859a;margin:0 0 28px}
+  .search-wrap{width:1000px;position:relative}
+  .search-wrap:before{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:780px;height:152px;border-radius:50%;background:rgba(8,118,232,.05);filter:blur(4px);
+  }
+  .search{
+    position:relative;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.96);
+    border:1px solid #dbeafb;border-radius:18px;padding:10px 10px 10px 17px;
+    box-shadow:0 16px 44px rgba(30,83,143,.10);
+  }
+  .search-icon{width:17px;height:17px;color:#7f9bbb;flex:none}
+  .search input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;color:#2c4057;
+    font-family:Consolas,"Cascadia Code",monospace;font-size:13px;padding:9px 2px;
+  }
+  .btn{border:0;border-radius:12px;padding:12px 18px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .btn.blue{background:var(--blue);color:white;box-shadow:0 8px 20px rgba(8,118,232,.20)}
+  .btn.ghost{background:#f4f9ff;color:#23619e;border:1px solid #dcebfb}
+  .btn.big{padding:13px 20px;font-size:13px}
+  .drop-hint{margin-top:13px;font-size:12px;color:#8a9bae}
+  .drop-hint b{color:#5c7896;font-weight:600}
+  .recent{width:1040px;margin-top:38px;text-align:left}
+  .recent-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px}
+  .recent-title{font-size:13px;font-weight:700;color:#3c536b}
+  .recent-note{font-size:11px;color:#99a8b8}
+  .result{
+    background:white;border:1px solid rgba(222,235,249,.95);border-radius:18px;
+    box-shadow:0 14px 36px rgba(30,83,143,.07);display:flex;overflow:hidden;
+  }
+  .result-left{flex:1;padding:20px 22px;display:flex;align-items:center;gap:14px;min-width:0}
+  .engine-icon{
+    width:48px;height:48px;border-radius:14px;background:#e9f0ff;color:#4a66cc;
+    display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;flex:none;
+  }
+  .engine-name{font-size:17px;font-weight:800;margin-bottom:3px}
+  .engine-meta{font-size:11px;color:#8a99aa}
+  .conf{margin-left:auto;text-align:right}
+  .conf strong{display:block;font-size:20px;line-height:1;color:#16805d}
+  .conf span{display:block;font-size:10px;color:#9aa8b7;margin-top:3px}
+  .divider{width:1px;background:#edf3fa;margin:16px 0}
+  .result-right{width:420px;background:#f6fbff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+  .route-label{font-size:10px;color:#8ca0b5;margin-bottom:5px}
+  .route-name{font-size:15px;font-weight:800;margin-bottom:4px}
+  .route-desc{font-size:11px;color:#7d91a6}
+  .actions{display:flex;flex-direction:column;gap:7px}
+  .actions .btn{padding:9px 12px;font-size:11px;border-radius:9px}
+  .note{width:1040px;margin-top:12px;text-align:left;font-size:11px;color:#a08a62}
+  .footer{height:42px;display:flex;align-items:center;justify-content:center;color:#a1afbe;font-size:10px}
+  .design-tag{position:fixed;right:16px;bottom:10px;font-size:9px;letter-spacing:1.2px;color:#b2bfcd;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="#eff8ff" stroke="#0876e8" stroke-width="3"/>
+        <path d="M19 28 14 14l14 8Z" fill="#eff8ff" stroke="#0876e8" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M45 28 50 14 36 22Z" fill="#eff8ff" stroke="#0876e8" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M19 35c0-9 6-15 13-15s13 6 13 15c0 8-6 14-13 14s-13-6-13-14Z" fill="#fff" stroke="#0876e8" stroke-width="3"/>
+        <circle cx="27" cy="34" r="2.3" fill="#17395f"/><circle cx="37" cy="34" r="2.3" fill="#17395f"/>
+        <path d="M30 40c1.3 1.4 3.7 1.4 5 0" fill="none" stroke="#0876e8" stroke-width="2" stroke-linecap="round"/>
+        <path d="M16 37h6M17 41h5M48 37h-6M47 41h-5" stroke="#7fb3e8" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="48" cy="18" r="4" fill="#ff87af"/><circle cx="53" cy="22" r="3" fill="#ffb3cd"/><circle cx="43" cy="22" r="3" fill="#ffb3cd"/>
+      </svg>
+      <div>
+        <div class="brand-name">GalPort</div>
+        <div class="brand-sub">PC 游戏，带去手机</div>
+      </div>
+    </div>
+    <nav>
+      <span class="active">识别</span>
+      <span>数据包</span>
+      <span>构建</span>
+      <span>运行时目录</span>
+    </nav>
+    <div class="top-right"><span>v0.6.0</span></div>
+  </header>
+
+  <main class="main">
+    <h1 class="title">把 PC 游戏，<em>带到手机上。</em></h1>
+    <p class="sub">选择一个游戏文件夹，识别引擎，再决定怎么移植。</p>
+    <div class="search-wrap">
+      <div class="search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h6l2 2h8v10H4V7Z"/></svg>
+        <input value="E:\月姫 Ver0.91\月姫 Ver0.91" aria-label="游戏路径">
+        <button class="btn blue">粘贴地址</button>
+        <button class="btn ghost">浏览…</button>
+      </div>
+    </div>
+    <div class="drop-hint">支持游戏目录、exe 和 .lnk；也可以直接拖进来。<b>源目录不会被修改。</b></div>
+
+    <section class="recent">
+      <div class="recent-head"><div class="recent-title">当前识别结果</div><div class="recent-note">来自上面的游戏路径</div></div>
+      <div class="result">
+        <div class="result-left">
+          <div class="engine-icon">N</div>
+          <div>
+            <div class="engine-name">NScripter / ONScripter</div>
+            <div class="engine-meta">NScripter 2.61 · GBK 脚本 · 4:3</div>
+          </div>
+          <div class="conf"><strong>98%</strong><span>置信度</span></div>
+        </div>
+        <div class="divider"></div>
+        <div class="result-right">
+          <div>
+            <div class="route-label">推荐路线</div>
+            <div class="route-name">OnscripterYuri</div>
+            <div class="route-desc">生成数据包，或者封装单游戏 APK。</div>
+          </div>
+          <div class="actions">
+            <button class="btn blue">生成数据包</button>
+            <button class="btn ghost">单游戏 APK</button>
+          </div>
+        </div>
+      </div>
+      <div class="note">提示：旧式 GBK 字体可能显示为方框；单 APK 封装时可以换一个 Unicode 中文字体。</div>
+    </section>
+  </main>
+  <footer class="footer">本地处理 · 不上传游戏 · 仅处理已获授权的游戏</footer>
+</div>
+<div class="design-tag">D / MINIMAL</div>
+</body>
+</html>

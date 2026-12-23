@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440, initial-scale=1">
+<title>GalPort · 设计 E · 轻二次元</title>
+<style>
+  :root{
+    --blue:#4c8df6; --blue-dark:#246bc9; --blue-soft:#edf6ff;
+    --pink:#ff8bb2; --pink-soft:#fff1f6; --cream:#fffaf4;
+    --ink:#24364b; --muted:#8293a6; --line:#e5eff9;
+    --bg:#fffdf9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:1440px;height:900px;overflow:hidden}
+  body{
+    background:
+      radial-gradient(580px 380px at 92% 22%,rgba(255,139,178,.11),transparent 70%),
+      radial-gradient(700px 450px at 4% 85%,rgba(76,141,246,.09),transparent 70%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Microsoft YaHei UI","Segoe UI","PingFang SC",sans-serif;
+    font-size:14px;
+  }
+  .page{height:900px;display:flex;flex-direction:column}
+  .topbar{height:70px;display:flex;align-items:center;padding:0 44px;gap:34px}
+  .brand{display:flex;align-items:center;gap:10px;margin-right:20px}
+  .brand img{width:38px;height:38px}
+  .brand-name{font-size:18px;font-weight:800;letter-spacing:.2px}
+  .brand-sub{font-size:10px;color:#9a93a9;margin-top:2px}
+  nav{display:flex;gap:26px;color:#718096;font-size:12px}
+  nav span.active{color:var(--blue-dark);font-weight:700;position:relative}
+  nav span.active:after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:-13px;width:4px;height:4px;border-radius:50%;background:var(--pink)}
+  .top-right{margin-left:auto;font-size:11px;color:#a2a8b6}
+  .main{flex:1;padding:0 74px 18px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+  .hero{display:flex;align-items:center;gap:20px;height:475px;flex:none}
+  .hero-copy{flex:1;padding-left:4px}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;color:#7f8da2;font-size:11px;margin-bottom:14px}
+  .eyebrow span{display:inline-block;width:16px;height:1px;background:#b9c7d7}
+  h1{
+    font-family:"YouYuan","Microsoft YaHei UI","Segoe UI",sans-serif;
+    font-size:39px;line-height:1.28;letter-spacing:-.8px;margin:0 0 12px;
+  }
+  h1 em{font-style:normal;color:var(--blue)}
+  .sub{color:#7f8fa2;font-size:13px;line-height:1.7;margin:0 0 23px}
+  .search{
+    display:flex;align-items:center;gap:9px;background:#fff;border:1px solid #dbeafb;border-radius:16px;
+    box-shadow:0 16px 38px rgba(74,122,184,.10);padding:9px 9px 9px 15px;max-width:680px;
+  }
+  .search svg{width:17px;height:17px;color:#7f9dbf;flex:none}
+  .search input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;color:#3f5570;
+    font-family:Consolas,"Cascadia Code",monospace;font-size:12px;padding:9px 2px;
+  }
+  .btn{border:0;border-radius:11px;padding:11px 15px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+  .btn.blue{background:var(--blue);color:#fff;box-shadow:0 7px 16px rgba(76,141,246,.22)}
+  .btn.ghost{background:#f5faff;color:#3d6fa8;border:1px solid #deebf8}
+  .micro{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:#989dac}
+  .micro b{color:#6f8198;font-weight:600}
+  .mascot-wrap{position:relative;width:470px;height:460px;flex:none;display:flex;align-items:center;justify-content:center}
+  .cloud{position:absolute;width:420px;height:330px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#eef8ff,#dff1ff 68%,transparent 72%);top:74px}
+  .mascot{position:relative;width:400px;height:440px;z-index:2}
+  .bubble{
+    position:absolute;z-index:3;left:4px;top:38px;background:#fff;border:1px solid #e3edf9;
+    border-radius:18px 18px 18px 4px;padding:11px 15px;font-size:12px;color:#506178;
+    box-shadow:0 10px 24px rgba(80,119,165,.10);line-height:1.6;
+  }
+  .bubble b{color:var(--blue-dark)}
+  .petal{position:absolute;border-radius:70% 30% 70% 30%;background:rgba(255,154,188,.55);transform:rotate(25deg)}
+  .result{
+    background:#fff;border:1px solid rgba(226,238,250,.95);border-radius:18px;
+    box-shadow:0 12px 34px rgba(80,119,165,.07);padding:17px 20px;display:flex;align-items:center;gap:18px;
+  }
+  .engine-icon{width:45px;height:45px;border-radius:14px;background:#f0ecff;color:#6e59ca;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:none}
+  .engine-name{font-size:16px;font-weight:800}
+  .engine-sub{font-size:11px;color:#93a0b2;margin-top:3px}
+  .confidence{margin-left:auto;text-align:right;flex:none}
+  .confidence strong{font-size:19px;color:#16805d;display:block;line-height:1}
+  .confidence span{font-size:10px;color:#98a6b7}
+  .sep{width:1px;align-self:stretch;background:#edf3fa;margin:2px 0}
+  .route-copy{min-width:0}
+  .route-label{font-size:10px;color:#9aa8b9;margin-bottom:4px}
+  .route-name{font-size:14px;font-weight:800}
+  .route-sub{font-size:11px;color:#8999ac;margin-top:3px}
+  .route-actions{display:flex;gap:8px;margin-left:auto;flex:none}
+  .footer{height:34px;display:flex;justify-content:center;align-items:center;color:#a7a9b6;font-size:10px}
+  .design-tag{position:fixed;right:18px;bottom:9px;font-size:9px;letter-spacing:1.2px;color:#b7b2c0;font-family:Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="#fff" stroke="#4c8df6" stroke-width="3"/>
+        <path d="M19 28 14 14l14 8Z" fill="#fdfcff" stroke="#4c8df6" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M45 28 50 14 36 22Z" fill="#fdfcff" stroke="#4c8df6" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M19 35c0-9 6-15 13-15s13 6 13 15c0 8-6 14-13 14s-13-6-13-14Z" fill="#fff" stroke="#4c8df6" stroke-width="3"/>
+        <circle cx="27" cy="34" r="2.3" fill="#213b5d"/><circle cx="37" cy="34" r="2.3" fill="#213b5d"/>
+        <path d="M30 40c1.3 1.4 3.7 1.4 5 0" fill="none" stroke="#4c8df6" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="48" cy="18" r="4" fill="#ff8bb2"/><circle cx="43" cy="22" r="3" fill="#ffc0d5"/>
+      </svg>
+      <div><div class="brand-name">GalPort</div><div class="brand-sub">PC 游戏，带去手机</div></div>
+    </div>
+    <nav><span class="active">识别</span><span>数据包</span><span>构建</span><span>运行时目录</span></nav>
+    <div class="top-right">v0.6.0 · 本地运行</div>
+  </header>
+
+  <main class="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> Galgame 搬运小助手</div>
+        <h1>把喜欢的游戏，<br><em>带去手机上。</em></h1>
+        <p class="sub">把游戏文件夹放进来，GalPort 会认出它用的引擎，<br>然后告诉你哪条安卓路线最省事。</p>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h6l2 2h8v10H4V7Z"/></svg>
+          <input value="E:\月姫 Ver0.91\月姫 Ver0.91" aria-label="游戏路径">
+          <button class="btn blue">粘贴地址</button>
+          <button class="btn ghost">浏览…</button>
+        </div>
+        <div class="micro">支持目录、exe 和 .lnk <b>·</b> 也可以直接拖进来 <b>·</b> 源文件不会被修改</div>
+      </div>
+
+      <div class="mascot-wrap">
+        <div class="cloud"></div>
+        <div class="petal" style="width:13px;height:8px;left:32px;top:110px"></div>
+        <div class="petal" style="width:10px;height:6px;left:402px;top:170px;transform:rotate(70deg)"></div>
+        <div class="petal" style="width:9px;height:6px;left:370px;top:58px;transform:rotate(-30deg)"></div>
+        <div class="petal" style="width:12px;height:7px;left:66px;top:330px;transform:rotate(80deg)"></div>
+        <div class="bubble">把游戏文件夹给我就好，<b>喵～</b></div>
+        <svg class="mascot" viewBox="0 0 420 460" aria-hidden="true">
+          <ellipse cx="210" cy="432" rx="145" ry="15" fill="#e4f1fd" opacity=".8"/>
+          <path d="M305 364c72 10 96-46 79-93" fill="none" stroke="#70b1f7" stroke-width="24" stroke-linecap="round"/>
+          <ellipse cx="210" cy="338" rx="105" ry="87" fill="#fff" stroke="#4c8df6" stroke-width="6"/>
+          <path d="M122 282c22 20 57 28 88 28s66-8 88-28" fill="none" stroke="#4c8df6" stroke-width="5" stroke-linecap="round"/>
+          <path d="M169 315c10 9 18 18 22 29M251 315c-10 9-18 18-22 29" fill="none" stroke="#9fc8fb" stroke-width="4" stroke-linecap="round"/>
+          <path d="M92 155 80 66l79 45Z" fill="#fff" stroke="#4c8df6" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M328 155 340 66l-79 45Z" fill="#fff" stroke="#4c8df6" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M101 123 94 82l43 25Z" fill="#ffd5e2"/>
+          <path d="M319 123 326 82l-43 25Z" fill="#ffd5e2"/>
+          <ellipse cx="210" cy="208" rx="129" ry="113" fill="#fff" stroke="#4c8df6" stroke-width="6"/>
+          <path d="M108 189c20-42 62-62 102-62s82 20 102 62c-30-24-66-34-102-34s-72 10-102 34Z" fill="#9fc8fb" opacity=".6"/>
+          <ellipse cx="158" cy="216" rx="20" ry="25" fill="#1d3657"/>
+          <ellipse cx="262" cy="216" rx="20" ry="25" fill="#1d3657"/>
+          <circle cx="152" cy="207" r="6" fill="#fff"/><circle cx="256" cy="207" r="6" fill="#fff"/>
+          <circle cx="164" cy="225" r="3" fill="#7db5ff"/><circle cx="268" cy="225" r="3" fill="#7db5ff"/>
+          <ellipse cx="117" cy="252" rx="22" ry="10" fill="#ffc1d5" opacity=".7"/>
+          <ellipse cx="303" cy="252" rx="22" ry="10" fill="#ffc1d5" opacity=".7"/>
+          <path d="m201 247 9 6-9 6Z" fill="#ff8bb2"/>
+          <path d="M210 260c-1 8-15 9-20 4M210 260c1 8 15 9 20 4" fill="none" stroke="#4c8df6" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M82 235h-28M85 252H56M338 235h28M335 252h29" stroke="#a9c6e8" stroke-width="3" stroke-linecap="round"/>
+          <rect x="142" y="349" width="136" height="55" rx="24" fill="#fff" stroke="#4c8df6" stroke-width="5"/>
+          <path d="M174 376h22M185 365v22" stroke="#4c8df6" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="248" cy="370" r="8" fill="#ff8bb2"/><circle cx="267" cy="387" r="8" fill="#8fc1ff"/><circle cx="248" cy="387" r="4" fill="#ffd0df"/>
+          <ellipse cx="145" cy="401" rx="25" ry="19" fill="#fff" stroke="#4c8df6" stroke-width="5"/>
+          <ellipse cx="275" cy="401" rx="25" ry="19" fill="#fff" stroke="#4c8df6" stroke-width="5"/>
+          <g transform="translate(327 98)">
+            <circle cx="0" cy="-13" r="8" fill="#ff8bb2"/><circle cx="12" cy="-4" r="8" fill="#ff9fc0"/>
+            <circle cx="8" cy="11" r="8" fill="#ff8bb2"/><circle cx="-8" cy="11" r="8" fill="#ff9fc0"/>
+            <circle cx="-12" cy="-4" r="8" fill="#ff8bb2"/><circle cx="0" cy="0" r="6" fill="#ffd06b"/>
+          </g>
+          <path d="M72 185l8-2M332 310l8 2M92 280l7 3" stroke="#ffb8d0" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="result">
+      <div class="engine-icon">N</div>
+      <div>
+        <div class="engine-name">NScripter / ONScripter</div>
+        <div class="engine-sub">NScripter 2.61 · GBK 脚本 · 4:3</div>
+      </div>
+      <div class="confidence"><strong>98%</strong><span>置信度</span></div>
+      <div class="sep"></div>
+      <div class="route-copy">
+        <div class="route-label">推荐路线</div>
+        <div class="route-name">OnscripterYuri 运行时</div>
+        <div class="route-sub">生成数据包，或封装单游戏 APK</div>
+      </div>
+      <div class="route-actions">
+        <button class="btn blue">生成数据包</button>
+        <button class="btn ghost">单游戏 APK</button>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">本地处理 · 不上传游戏 · 仅处理已获授权的游戏</footer>
+</div>
+<div class="design-tag">E / LIGHT ANIME</div>
+</body>
+</html>

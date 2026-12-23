@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GalPort 前端概念评审 V2</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f7fbff;color:#1c2d42;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif}
+  .wrap{max-width:1480px;margin:0 auto;padding:32px 30px 48px}
+  .kicker{font-size:11px;letter-spacing:1.8px;color:#7d9abd;margin-bottom:8px}
+  h1{font-size:28px;margin:0 0 8px}
+  .sub{color:#6b8098;font-size:14px;line-height:1.7;margin:0 0 8px}
+  .ref{color:#9aa9ba;font-size:12px;margin-bottom:26px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 34px rgba(34,82,137,.08);border:1px solid #e6eff9;display:flex;flex-direction:column}
+  .shot{display:block;background:#eff7ff;aspect-ratio:16/10;overflow:hidden}
+  .shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+  .body{padding:17px 18px 18px;display:flex;flex-direction:column;flex:1}
+  .tag{font-size:11px;letter-spacing:1.4px;color:#8ba0b7;margin-bottom:6px}
+  h2{font-size:18px;margin:0 0 8px}
+  p{color:#60748b;font-size:13px;line-height:1.7;margin:0 0 14px}
+  .actions{margin-top:auto;display:flex;gap:9px}
+  a.btn{text-decoration:none;font-size:12px;font-weight:700;padding:9px 12px;border-radius:9px;background:#0072e8;color:#fff}
+  a.btn.ghost{background:#eff7ff;color:#2c5f96}
+  .note{margin-top:24px;background:#fff;border:1px solid #e6eff9;border-radius:14px;padding:16px 18px;color:#5d7188;font-size:13px;line-height:1.8}
+  a{color:#0068cf}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">GALPORT · FRONTEND CONCEPTS V2</div>
+  <h1>更新版前端方案</h1>
+  <p class="sub">这次把界面往“更简单、更像 Galgame 站点”的方向收了一点：白底、亮蓝主色、粉色点缀、圆角卡片，减少大量英文标签、霓虹渐变和深色技术面板。</p>
+  <p class="ref">配色参考 TouchGal 开源项目的亮蓝 / 紫 / 白底 / 粉色点缀风格，没有使用其商标、logo 或游戏素材。</p>
+
+  <div class="grid">
+    <article class="card">
+      <a class="shot" href="design-d-minimal-blue.html"><img src="screenshots/design-d-minimal-blue.png" alt="设计 D 白蓝极简"></a>
+      <div class="body">
+        <div class="tag">D / MINIMAL</div>
+        <h2>白蓝极简</h2>
+        <p>只留下路径输入、识别结果和推荐路线。顶部导航、白底、蓝色主按钮，最少干扰；适合日常工具使用。</p>
+        <div class="actions"><a class="btn" href="design-d-minimal-blue.html">打开 HTML</a><a class="btn ghost" href="screenshots/design-d-minimal-blue.png">查看 PNG</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="design-e-light-anime.html"><img src="screenshots/design-e-light-anime.png" alt="设计 E 轻二次元"></a>
+      <div class="body">
+        <div class="tag">E / LIGHT ANIME</div>
+        <h2>轻二次元</h2>
+        <p>蓝色小猫看板娘、樱花、圆润字体和粉蓝配色。比极简版多一点角色感，但仍然不堆信息，也没有深色科技风。</p>
+        <div class="actions"><a class="btn" href="design-e-light-anime.html">打开 HTML</a><a class="btn ghost" href="screenshots/design-e-light-anime.png">查看 PNG</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="design-f-touchgal-cards.html"><img src="screenshots/design-f-touchgal-cards.png" alt="设计 F TouchGal 卡片风"></a>
+      <div class="body">
+        <div class="tag">F / TOUCHGAL CARDS</div>
+        <h2>TouchGal 卡片风</h2>
+        <p>更接近 TouchGal 站点：顶部搜索/路径条、游戏封面卡、运行时卡片。白底亮蓝，粉色作点缀，信息更丰富但分区清楚。</p>
+        <div class="actions"><a class="btn" href="design-f-touchgal-cards.html">打开 HTML</a><a class="btn ghost" href="screenshots/design-f-touchgal-cards.png">查看 PNG</a></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="note">
+    <b>我的推荐：</b>如果你说的“类似 TouchGal”主要是指站点那种游戏卡片 + 顶部入口的感觉，选 <b>F</b>；如果想要更二次元、更轻松，选 <b>E</b>；如果只想把工具做得干净，选 <b>D</b>。
+    也可以说组合，比如“E 的猫 + F 的卡片布局”。
+  </div>
+</div>
+</body>
+</html>

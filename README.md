@@ -70,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 -Python "D:\9
 这里的构建使用 **onedir** 而不是 onefile：onefile 在当前环境的非 ASCII（中文）路径下启动会报
 `Could not create temporary directory!`，目录版可以从中文路径运行。分发时请保留 `GalPort.exe` 和 `_internal` 目录的相对位置。
 
-前端三版概念稿在 [frontend-designs/index.html](frontend-designs/index.html)，包含“粘贴 / 拖入游戏路径”的界面方案，供选择后再实现到实际 GUI。
+前端三版概念稿在 [frontend-designs/v2/index.html](frontend-designs/v2/index.html)，这一版按“更简约 / 更二次元 / 类似 TouchGal”的方向重做，包含“粘贴 / 拖入游戏路径”的界面方案，供选择后再实现到实际 GUI。旧版 V1 仍在 [frontend-designs/index.html](frontend-designs/index.html)。
 
 也可以安装为命令：
 
