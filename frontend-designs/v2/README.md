@@ -6,7 +6,7 @@
 |---|---|---|
 | D | [design-d-minimal-blue.html](design-d-minimal-blue.html) | 白蓝极简；只保留路径输入、识别结果、推荐路线 |
 | E | [design-e-light-anime.html](design-e-light-anime.html) | 轻二次元；小猫看板娘、樱花、粉蓝配色、圆润标题 |
-| F | [design-f-touchgal-cards.html](design-f-touchgal-cards.html) | TouchGal 卡片风；顶部路径/搜索、游戏封面卡、运行时卡片 |
+| F | [design-f-touchgal-cards.html](design-f-touchgal-cards.html) | TouchGal 卡片风；顶部路径/搜索、游戏封面卡、运行时卡片（**已选，已实现**） |
 
 截图在 `screenshots/`，总览页是 [index.html](index.html)。
 
@@ -18,4 +18,4 @@
 - 使用原创的蓝色小猫 logo / 看板娘和樱花图案；不使用 TouchGal 的商标、logo 或游戏素材。
 - 配色参考了 TouchGal 开源仓库的 HeroUI 主题（主色 hue 212、辅助色 hue 270、白底、圆角卡片）。
 
-这三版仍然是概念稿，尚未替换 `galport/gui.py` 中的实际 Tkinter 界面。
+已选定 **F**，并已实现到 `galport/gui_touch.py`（CustomTkinter 主界面，v0.6.1）。D/E 仍为概念稿。

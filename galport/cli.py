@@ -149,7 +149,10 @@ def _cmd_standalone(args: argparse.Namespace) -> int:
 
 
 def _cmd_gui(_: argparse.Namespace) -> int:
-    from .gui import launch_gui
+    try:
+        from .gui_touch import launch_gui
+    except ImportError:
+        from .gui import launch_gui
 
     launch_gui()
     return 0

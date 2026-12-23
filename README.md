@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.6.0 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.6.1 Alpha）
 
 GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快捷方式，自动判断它使用什么引擎，然后选择最省钱、最现实的 Android 路线，并尽可能把下一步做成可重复的工作流。
 
@@ -10,7 +10,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.6 状态 |
+| 引擎 | 识别 | Android 路线 | v0.6.1 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
@@ -36,7 +36,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 快速开始
 
-环境：Python 3.10+；Windows 下可以使用 Tkinter GUI。核心没有第三方 Python 依赖；源运行时要启用“拖入路径”需安装可选 GUI 依赖 `tkinterdnd2`，打包版已经内置。
+环境：Python 3.10+；主界面使用 CustomTkinter。核心逻辑没有第三方 Python 依赖；源运行 GUI 需要安装 `.[gui]`（customtkinter、pillow、tkinterdnd2），打包版已经内置。没有 CustomTkinter 时会回退到旧版 Tkinter 界面。
 
 ```powershell
 cd E:\项目\galport
@@ -61,7 +61,7 @@ python -m pip install -e ".[gui]"
 仓库提供 PyInstaller 构建脚本：
 
 ```powershell
-python -m pip install pyinstaller tkinterdnd2
+python -m pip install pyinstaller customtkinter pillow tkinterdnd2
 powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 -Python "D:\91\python.exe" -Zip
 ```
 
@@ -70,7 +70,9 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 -Python "D:\9
 这里的构建使用 **onedir** 而不是 onefile：onefile 在当前环境的非 ASCII（中文）路径下启动会报
 `Could not create temporary directory!`，目录版可以从中文路径运行。分发时请保留 `GalPort.exe` 和 `_internal` 目录的相对位置。
 
-前端三版概念稿在 [frontend-designs/v2/index.html](frontend-designs/v2/index.html)，这一版按“更简约 / 更二次元 / 类似 TouchGal”的方向重做，包含“粘贴 / 拖入游戏路径”的界面方案，供选择后再实现到实际 GUI。旧版 V1 仍在 [frontend-designs/index.html](frontend-designs/index.html)。
+前端选定的是 V2 的 **F · TouchGal 卡片风**，已经实现到 `galport/gui_touch.py`：顶部导航、浅蓝 banner、大路径输入、游戏卡片、运行时卡片和单独的分析详情页。三版概念稿仍在 [frontend-designs/v2/index.html](frontend-designs/v2/index.html)，旧版 V1 在 [frontend-designs/index.html](frontend-designs/index.html)。
+
+![GalPort F 版界面](docs/screenshots/ui-f-workbench.png)
 
 也可以安装为命令：
 
@@ -332,20 +334,17 @@ standalone-out\
 python -m galport gui
 ```
 
-GUI 支持：
+GUI 已切换为选定的 **F · TouchGal 卡片风**：
 
-- 选择目录或 exe/.lnk
-- 路径框支持直接 Ctrl+V；“粘贴地址”按钮读取剪贴板；打包版内置拖拽，可把游戏目录、exe 或 .lnk 拖入窗口
-- 分析引擎
-- 查看路线、证据和警告
-- 保存分析 JSON
-- 对 NScripter / KiriKiri 以及 Tyranor-Next 支持的引擎执行“生成运行时数据包”，可选同时生成 ZIP，带授权确认
-- 对 Ren'Py 填写 SDK 目录、输出目录，勾选 AAB / 安装 / 启动 / Dry run 后直接构建
-- 对 NScripter 打开“单游戏 APK…”对话框，填写运行时、JDK、Android SDK、apktool、输出、字体等参数并生成 APK
-- 菜单“工具 → 运行时目录”查看当前引擎、运行时、验证状态和打包方式
-- 构建或打包在后台线程运行，结果和日志路径追加到文本区
+- 白底 + 亮蓝/粉色点缀；顶部导航为“工作台 / Ren'Py 构建 / 运行时目录 / 分析详情”
+- 大路径输入框支持 Ctrl+V、粘贴地址和拖入；浏览菜单可选文件夹或 exe/.lnk
+- 当前游戏卡会显示封面样图、引擎、变体标签、置信度、推荐路线和按引擎变化的操作按钮
+- Ren'Py 使用独立构建页；运行时目录和分析详情也各自成页
+- 对 NScripter / KiriKiri 以及 Tyranor-Next 支持的引擎生成运行时数据包
+- 对 NScripter 打开同风格的“生成单游戏 APK”对话框
+- 构建或打包在后台线程运行，结果追加到“分析详情”页
 
-GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用；单游戏 APK 按钮只在识别为 NScripter 时启用。
+仅识别为 Ren'Py 且后端可用时，Ren'Py 构建按钮启用；单游戏 APK 按钮只在识别为 NScripter 时出现。
 
 ## 后端插件
 
@@ -389,7 +388,8 @@ GUI 的构建按钮只在识别为 Ren'Py 且后端可用时启用；单游戏 A
 
 ## 路线图
 
-- **v0.6（当前）**：Tyranor-Next 数据包生成；保留 exe/DLL 和顶层脚本；CLI/GUI 数据打包；LiveMaker 仍不支持
+- **v0.6.1（当前）**：F · TouchGal 卡片风主界面；CustomTkinter；路径粘贴/拖入；游戏卡与运行时卡；同风格单 APK 对话框
+- **v0.6**：Tyranor-Next 数据包生成；保留 exe/DLL 和顶层脚本
 - **v0.7**：Krkr2 单游戏 APK（源码级 bootstrap）；Tyranor 外部运行时的真机兼容性测试
 - **v0.8**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；音频/字体体积优化
 - **v0.9**：失败诊断、Android 真机 smoke test、CI
@@ -407,13 +407,14 @@ galport/
 │  ├─ runtime_catalog.py 多引擎运行时/兼容性目录
 │  ├─ toolchain.py      JDK / build-tools / apktool 查找
 │  ├─ backends/         后端插件：Ren'Py / NScripter / KiriKiri / Tyranor
-│  ├─ data/             启动器 dex + manifest 模板
+│  ├─ data/             图标、封面、banner、启动器 dex、manifest 模板
 │  ├─ wrapper/          GalPortLauncher.java 源码
 │  ├─ shortcut.py       .lnk / exe / 文件夹输入解析
 │  ├─ service.py        CLI 和 GUI 共享入口
 │  ├─ formatting.py     文本输出
 │  ├─ cli.py            命令行
-│  └─ gui.py            Tkinter GUI
+│  ├─ gui_touch.py      F 版 CustomTkinter 主界面
+│  ├─ gui.py            旧版 Tkinter 界面
 ├─ scripts/             Windows 打包脚本
 ├─ packaging/           便携版说明
 ├─ frontend-designs/    三版前端概念稿和截图

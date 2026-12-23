@@ -8,9 +8,9 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
 
-& $Python -c "import PyInstaller, tkinterdnd2" 2>$null
+& $Python -c "import PyInstaller, tkinterdnd2, customtkinter, PIL" 2>$null
 if ($LASTEXITCODE -ne 0) {
-    throw "缺少打包依赖。先运行: $Python -m pip install pyinstaller tkinterdnd2"
+    throw "缺少打包依赖。先运行: $Python -m pip install pyinstaller customtkinter pillow tkinterdnd2"
 }
 
 # Use onedir: onefile extraction fails in this environment when the executable
@@ -18,9 +18,11 @@ if ($LASTEXITCODE -ne 0) {
 # folder keeps the bundled runtime and works from Chinese paths.
 & $Python -m PyInstaller `
     --noconfirm --clean --windowed --onedir --name $Name `
+    --icon "galport\data\galport.ico" `
     --add-data "galport\data;galport\data" `
     --add-data "galport\wrapper;galport\wrapper" `
     --collect-all tkinterdnd2 `
+    --collect-all customtkinter `
     galport_app.py
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller 构建失败"

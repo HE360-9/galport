@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "galport"
-version = "0.6.0"
+version = "0.6.1"
 description = "Detect PC visual-novel engines and prepare Android port routes"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,10 +26,10 @@ classifiers = [
 galport = "galport.cli:main"
 
 [project.optional-dependencies]
-gui = ["tkinterdnd2>=0.7.0"]
+gui = ["customtkinter>=6.0.0", "pillow>=10.0", "tkinterdnd2>=0.7.0"]
 
 [tool.setuptools]
 packages = ["galport"]
 
 [tool.setuptools.package-data]
-galport = ["py.typed", "data/*.dex", "data/*.xml", "wrapper/*.java"]
+galport = ["py.typed", "data/*.dex", "data/*.xml", "data/*.png", "data/*.ico", "wrapper/*.java"]

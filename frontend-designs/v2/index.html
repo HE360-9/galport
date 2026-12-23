@@ -15,6 +15,7 @@
   .ref{color:#9aa9ba;font-size:12px;margin-bottom:26px}
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
   .card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 34px rgba(34,82,137,.08);border:1px solid #e6eff9;display:flex;flex-direction:column}
+  .card.chosen{border:2px solid #0072e8}
   .shot{display:block;background:#eff7ff;aspect-ratio:16/10;overflow:hidden}
   .shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
   .body{padding:17px 18px 18px;display:flex;flex-direction:column;flex:1}
@@ -32,6 +33,7 @@
 <div class="wrap">
   <div class="kicker">GALPORT · FRONTEND CONCEPTS V2</div>
   <h1>更新版前端方案</h1>
+  <p class="ref" style="color:#0072e8;font-weight:700;margin-bottom:6px">最终选型：F · TouchGal 卡片风（已实现到实际软件）</p>
   <p class="sub">这次把界面往“更简单、更像 Galgame 站点”的方向收了一点：白底、亮蓝主色、粉色点缀、圆角卡片，减少大量英文标签、霓虹渐变和深色技术面板。</p>
   <p class="ref">配色参考 TouchGal 开源项目的亮蓝 / 紫 / 白底 / 粉色点缀风格，没有使用其商标、logo 或游戏素材。</p>
 
@@ -56,10 +58,10 @@
       </div>
     </article>
 
-    <article class="card">
+    <article class="card chosen">
       <a class="shot" href="design-f-touchgal-cards.html"><img src="screenshots/design-f-touchgal-cards.png" alt="设计 F TouchGal 卡片风"></a>
       <div class="body">
-        <div class="tag">F / TOUCHGAL CARDS</div>
+        <div class="tag">F / TOUCHGAL CARDS · 已选</div>
         <h2>TouchGal 卡片风</h2>
         <p>更接近 TouchGal 站点：顶部搜索/路径条、游戏封面卡、运行时卡片。白底亮蓝，粉色作点缀，信息更丰富但分区清楚。</p>
         <div class="actions"><a class="btn" href="design-f-touchgal-cards.html">打开 HTML</a><a class="btn ghost" href="screenshots/design-f-touchgal-cards.png">查看 PNG</a></div>

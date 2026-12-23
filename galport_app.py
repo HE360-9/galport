@@ -3,24 +3,30 @@
 from __future__ import annotations
 
 import sys
-import tkinter as tk
+
+import customtkinter as ctk
 
 from galport import __version__
-from galport.gui import GalPortApp, TkinterDnD, launch_gui
+from galport.gui_touch import GalPortFApp, launch_gui
 from galport.standalone import LAUNCHER_DEX, MANIFEST_TEMPLATE
+
+try:
+    from tkinterdnd2 import TkinterDnD
+except ImportError:
+    TkinterDnD = None
 
 
 def main() -> int:
     if "--smoke-test" in sys.argv:
-        root = TkinterDnD.Tk() if TkinterDnD is not None else tk.Tk()
+        root = ctk.CTk()
         root.withdraw()
-        app = GalPortApp(root)
-        app.show_catalog()
+        app = GalPortFApp(root)
+        app.show_page("catalog")
         root.update_idletasks()
         data_ok = LAUNCHER_DEX.is_file() and MANIFEST_TEMPLATE.is_file()
         print(
             f"SMOKE_OK version={__version__} dnd={TkinterDnD is not None} "
-            f"catalog={'Tyranor-Next' in app.output.get('1.0', 'end')} "
+            f"catalog={'Tyranor-Next' in app.catalog_textbox.get('1.0', 'end')} "
             f"standalone_data={data_ok} dex={LAUNCHER_DEX}"
         )
         root.destroy()

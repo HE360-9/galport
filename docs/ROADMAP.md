@@ -68,7 +68,7 @@ Known gap: Tyranor-Next routes are recognition only; GalPort does not yet
 generate Tyranor data packages, and no real-game device tests have been run for
 these new engines.
 
-## v0.6.0 — current: Tyranor-Next data packages
+## v0.6.0 — Tyranor-Next data packages
 
 - `stage_tyranor()` / `galport prepare` support for all 13 Tyranor fallback
   engines
@@ -84,6 +84,19 @@ these new engines.
 
 Known gap: Tyranor-Next itself is still an external app and no real-game
 device compatibility testing has been run. LiveMaker remains unsupported.
+
+## v0.6.1 — current: TouchGal-style F frontend
+
+- Replaced the main window with the selected **F · TouchGal cards** design,
+  implemented using CustomTkinter
+- Top navigation: 工作台 / Ren'Py 构建 / 运行时目录 / 分析详情
+- Banner-style path input with paste, browse menu and drag-and-drop
+- Current-game card with cover art, engine tags, confidence, route and
+  engine-specific action buttons
+- Runtime cards and dedicated analysis-details page
+- CTk-styled standalone APK dialog
+- Windows portable packaging with `customtkinter` and `pillow` bundled
+- UI smoke tests added
 
 ## v0.7.0 — Krkr2 standalone
 

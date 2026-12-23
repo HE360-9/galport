@@ -124,8 +124,10 @@ hashing.
 - `runtime_catalog.py`: engine → Android runtime mapping, status vocabulary,
   and Tyranor-Next fallback notes.
 - `toolchain.py`: JDK / Android build-tools / apktool discovery.
-- `data/`: injected launcher dex and manifest template.
+- `data/`: injected launcher dex, manifest template, logo/cover/banner assets.
 - `wrapper/`: Java source for the injected launcher.
+- `gui_touch.py`: selected F (TouchGal cards) CustomTkinter front-end.
+- `gui.py`: legacy Tkinter UI retained as a fallback.
 - `service.py`: shared scan entry point.
 - `cli.py` / `gui.py`: two front-ends over the same core; the GUI includes
   Ren'Py build controls and background workers.
