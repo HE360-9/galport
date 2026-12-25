@@ -105,6 +105,7 @@ def format_stage(result: StageResult) -> str:
         f"路线: {result.route_id}",
         f"已复制文件: {result.copied_files}",
         f"已复制体积: {result.copied_bytes / (1024 * 1024):.1f} MB",
+        "源游戏目录: 未修改",
     ]
     if result.font_source:
         lines.append(f"字体来源: {result.font_source}")
@@ -185,6 +186,7 @@ def format_standalone(result: StandaloneResult) -> str:
         f"应用名: {result.label}",
         f"SHA256: {result.apk_sha256}",
         f"构建日志: {result.log_path}",
+        "源游戏目录: 未修改",
     ]
     if result.runtime_apk:
         lines.append(f"运行时: {result.runtime_apk}")

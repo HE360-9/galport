@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from ..errors import BuildError, StagingError
@@ -149,23 +151,27 @@ class RenPyBackend(Backend):
         if output_dir.exists() and not output_dir.is_dir():
             raise BuildError(f"输出路径不是目录: {output_dir}")
 
-        commands: list[list[str]] = [
-            [str(executable), str(root), "lint", "--error-code"],
-            [
-                str(executable),
-                "launcher",
-                "android_build",
-                str(root),
-                "--destination",
-                str(output_dir),
-            ],
-        ]
-        if options.bundle:
-            commands[1].append("--bundle")
-        if options.install or options.launch:
-            commands[1].append("--install")
-        if options.launch:
-            commands[1].append("--launch")
+        def build_commands(project_root: Path) -> list[list[str]]:
+            commands: list[list[str]] = [
+                [str(executable), str(project_root), "lint", "--error-code"],
+                [
+                    str(executable),
+                    "launcher",
+                    "android_build",
+                    str(project_root),
+                    "--destination",
+                    str(output_dir),
+                ],
+            ]
+            if options.bundle:
+                commands[1].append("--bundle")
+            if options.install or options.launch:
+                commands[1].append("--install")
+            if options.launch:
+                commands[1].append("--launch")
+            return commands
+
+        commands = build_commands(root)
 
         if options.dry_run:
             return BuildResult(
@@ -177,7 +183,10 @@ class RenPyBackend(Backend):
                 commands=commands,
                 log_path=None,
                 artifacts=[],
-                message="Dry run：只检查配置并打印 Ren'Py 命令，没有执行构建。",
+                message=(
+                    "Dry run：只检查配置并打印 Ren'Py 命令，没有执行构建。"
+                    "正式构建会先复制到临时目录，源项目不会被修改。"
+                ),
             )
 
         try:
@@ -187,52 +196,66 @@ class RenPyBackend(Backend):
         before_artifacts = _artifact_snapshot(output_dir)
         log_path = output_dir / "galport-renpy-build.log"
 
-        try:
-            with log_path.open("w", encoding="utf-8", errors="replace") as log:
-                for index, command in enumerate(commands):
-                    log.write("$ " + " ".join(command) + "\n")
-                    log.flush()
-                    try:
-                        proc = subprocess.run(
-                            command,
-                            cwd=str(sdk),
-                            capture_output=True,
-                            text=True,
-                            encoding="utf-8",
-                            errors="replace",
-                        )
-                    except OSError as exc:
-                        log.write(f"ERROR: {exc}\n")
-                        return BuildResult(
-                            engine=self.engine,
-                            route_id=self.route_id,
-                            success=False,
-                            dry_run=False,
-                            output_dir=str(output_dir),
-                            commands=commands[: index + 1],
-                            log_path=str(log_path),
-                            message=f"启动 Ren'Py 失败: {exc}",
-                        )
-                    if proc.stdout:
-                        log.write(proc.stdout)
-                    if proc.stderr:
-                        log.write(proc.stderr)
-                    log.write(f"\n[exit code: {proc.returncode}]\n\n")
-                    log.flush()
-                    if proc.returncode != 0:
-                        stage = "lint" if index == 0 else "android_build"
-                        return BuildResult(
-                            engine=self.engine,
-                            route_id=self.route_id,
-                            success=False,
-                            dry_run=False,
-                            output_dir=str(output_dir),
-                            commands=commands[: index + 1],
-                            log_path=str(log_path),
-                            message=f"Ren'Py {stage} 失败，退出码 {proc.returncode}。",
-                        )
-        except OSError as exc:
-            raise BuildError(f"写入构建日志失败: {exc}") from exc
+        with tempfile.TemporaryDirectory(
+            prefix="galport-renpy-", ignore_cleanup_errors=True
+        ) as temp:
+            copy_root = Path(temp) / root.name
+            try:
+                # Ren'Py lint/build may create .rpyc, cache or build files. Run it
+                # on a disposable copy so the user's project stays read-only.
+                shutil.copytree(root, copy_root)
+            except OSError as exc:
+                raise BuildError(f"无法创建 Ren'Py 临时构建副本: {exc}") from exc
+            commands = build_commands(copy_root)
+
+            try:
+                with log_path.open("w", encoding="utf-8", errors="replace") as log:
+                    log.write(f"source project: {root}\n")
+                    log.write(f"temporary build copy: {copy_root}\n")
+                    for index, command in enumerate(commands):
+                        log.write("$ " + " ".join(command) + "\n")
+                        log.flush()
+                        try:
+                            proc = subprocess.run(
+                                command,
+                                cwd=str(sdk),
+                                capture_output=True,
+                                text=True,
+                                encoding="utf-8",
+                                errors="replace",
+                            )
+                        except OSError as exc:
+                            log.write(f"ERROR: {exc}\n")
+                            return BuildResult(
+                                engine=self.engine,
+                                route_id=self.route_id,
+                                success=False,
+                                dry_run=False,
+                                output_dir=str(output_dir),
+                                commands=commands[: index + 1],
+                                log_path=str(log_path),
+                                message=f"启动 Ren'Py 失败: {exc}",
+                            )
+                        if proc.stdout:
+                            log.write(proc.stdout)
+                        if proc.stderr:
+                            log.write(proc.stderr)
+                        log.write(f"\n[exit code: {proc.returncode}]\n\n")
+                        log.flush()
+                        if proc.returncode != 0:
+                            stage = "lint" if index == 0 else "android_build"
+                            return BuildResult(
+                                engine=self.engine,
+                                route_id=self.route_id,
+                                success=False,
+                                dry_run=False,
+                                output_dir=str(output_dir),
+                                commands=commands[: index + 1],
+                                log_path=str(log_path),
+                                message=f"Ren'Py {stage} 失败，退出码 {proc.returncode}。",
+                            )
+            except OSError as exc:
+                raise BuildError(f"写入构建日志失败: {exc}") from exc
 
         artifacts = _artifacts(output_dir, before_artifacts)
         if not artifacts:
@@ -244,7 +267,10 @@ class RenPyBackend(Backend):
                 output_dir=str(output_dir),
                 commands=commands,
                 log_path=str(log_path),
-                message="Ren'Py 命令成功退出，但输出目录中没有找到 .apk/.aab。",
+                message=(
+                    "Ren'Py 命令成功退出，但输出目录中没有找到 .apk/.aab。"
+                    "构建是在临时副本上执行的，源项目未被修改。"
+                ),
             )
 
         return BuildResult(
@@ -256,5 +282,8 @@ class RenPyBackend(Backend):
             commands=commands,
             log_path=str(log_path),
             artifacts=artifacts,
-            message=f"Ren'Py Android 构建完成，共生成 {len(artifacts)} 个产物。",
+            message=(
+                f"Ren'Py Android 构建完成，共生成 {len(artifacts)} 个产物。"
+                "构建在临时副本上执行，源项目未被修改。"
+            ),
         )

@@ -104,7 +104,20 @@ class StagingTests(unittest.TestCase):
             self._stage(self.root / "android-out", rights_ok=True)
 
     def test_source_is_unchanged(self) -> None:
+        def snapshot() -> dict[str, tuple[int, int, str]]:
+            return {
+                str(path.relative_to(self.root)): (
+                    path.stat().st_size,
+                    path.stat().st_mtime_ns,
+                    hashlib.sha256(path.read_bytes()).hexdigest(),
+                )
+                for path in self.root.rglob("*")
+                if path.is_file()
+            }
+
+        before = snapshot()
         self._stage(self.base / "out3", rights_ok=True)
+        self.assertEqual(snapshot(), before)
         self.assertTrue((self.root / "Tsukihime.exe").exists())
         self.assertTrue((self.root / "pref.json").exists())
         self.assertFalse((self.root / "default.ttf").exists())

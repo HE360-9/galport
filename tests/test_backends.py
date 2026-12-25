@@ -137,6 +137,46 @@ class RenPyBackendTests(unittest.TestCase):
         self.assertEqual(len(result.commands), 1)
         self.assertIn("lint", result.message.lower())
 
+    def test_build_runs_on_temporary_copy_and_keeps_source(self) -> None:
+        output = self.base / "dist"
+        seen_projects: list[Path] = []
+
+        def fake_run(command, **kwargs):
+            if "android_build" in command:
+                project = Path(command[3])
+            else:
+                project = Path(command[1])
+            seen_projects.append(project)
+            # Simulate Ren'Py creating .rpyc/cache/build files in the project.
+            (project / "tool_touched.txt").write_text("tool side effect", encoding="utf-8")
+            if "android_build" in command:
+                output.mkdir(parents=True, exist_ok=True)
+                (output / "MyGame-1.0.apk").write_bytes(b"fake apk")
+            return subprocess.CompletedProcess(command, 0, "ok\n", "")
+
+        source_before = {
+            str(path.relative_to(self.project)): path.read_bytes()
+            for path in self.project.rglob("*")
+            if path.is_file()
+        }
+        with mock.patch("galport.backends.renpy.subprocess.run", side_effect=fake_run):
+            result = self.backend.build(self.context, self._options())
+        self.assertTrue(result.success)
+        self.assertEqual(len(seen_projects), 2)
+        self.assertEqual(seen_projects[0], seen_projects[1])
+        self.assertTrue(
+            all(project != self.project for project in seen_projects),
+            "Ren'Py must run on a temporary project copy",
+        )
+        self.assertFalse(any(project.exists() for project in seen_projects))
+        self.assertFalse((self.project / "tool_touched.txt").exists())
+        source_after = {
+            str(path.relative_to(self.project)): path.read_bytes()
+            for path in self.project.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(source_before, source_after)
+
 
 if __name__ == "__main__":
     unittest.main()

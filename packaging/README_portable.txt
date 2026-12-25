@@ -1,4 +1,4 @@
-GalPort 0.6.3 - Windows 便携版
+GalPort 0.6.4 - Windows 便携版
 ================================
 
 启动方式：
@@ -20,7 +20,8 @@ GalPort 0.6.3 - Windows 便携版
  - 点击路径栏左侧的文件夹图标可以直接选择游戏目录，选完自动分析。
  - 也可以粘贴地址、打开“浏览…”菜单，或把文件/文件夹拖进窗口。
  - 顶部导航可切换工作台、Ren'Py 构建、运行时目录和分析详情。
- - 源游戏目录不会被修改。
+ - 数据包生成和单游戏 APK 都只读取源游戏目录；输出目录不允许放在游戏目录内。
+ - Ren'Py 构建会先复制到临时目录再运行，lint/build 产生的 .rpyc、缓存或构建文件不会写回源项目。
 
 功能概要：
  - 识别 Ren'Py、NScripter/ONScripter、KiriKiri、TyranoScript、Unity、
@@ -39,5 +40,5 @@ GalPort 0.6.3 - Windows 便携版
  - Tyranor-Next、Krkr2、OnscripterYuri 等运行时不在本软件内，需要从各自上游安装。
  - 外部运行时及具体游戏的兼容性需要真机测试。
 
-版本：0.6.3
+版本：0.6.4
 仓库：https://github.com/HE360-9/galport

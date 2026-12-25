@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.6.3 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.6.4 Alpha）
 
 [GitHub 仓库](https://github.com/HE360-9/galport) · [Releases](https://github.com/HE360-9/galport/releases)
 
@@ -12,7 +12,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.6.3 状态 |
+| 引擎 | 识别 | Android 路线 | v0.6.4 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
@@ -263,9 +263,13 @@ python -m galport build "E:\Games\MyRenPyGame" `
 
 也可以用环境变量 `GALPORT_RENPY_SDK` 代替 `--renpy-sdk`。构建流程是：
 
-1. `renpy.exe <project> lint --error-code`
-2. `renpy.exe launcher android_build <project> --destination <output>`
-3. 从输出目录收集新的 `.apk`/`.aab`，计算大小和 SHA256，并写入 `galport-renpy-build.log`
+1. 把源项目复制到临时目录；源目录保持只读
+2. 在临时副本上运行 `renpy.exe <project-copy> lint --error-code`
+3. 在临时副本上运行 `renpy.exe launcher android_build <project-copy> --destination <output>`
+4. 从输出目录收集新的 `.apk`/`.aab`，计算大小和 SHA256，并写入 `galport-renpy-build.log`
+5. 清理临时副本
+
+Ren'Py 的 lint/build 可能会生成 `.rpyc`、缓存或构建文件；因为实际命令跑在临时副本上，这些副作用不会写回源项目。
 
 如果 SDK、RAPT 或项目 Android 配置缺失，会在执行构建前给出明确错误。
 
@@ -350,6 +354,14 @@ GUI 已切换为选定的 **F · TouchGal 卡片风**：
 
 仅识别为 Ren'Py 且后端可用时，Ren'Py 构建按钮启用；单游戏 APK 按钮只在识别为 NScripter 时出现。
 
+## 源目录安全
+
+- `scan` 只读，不写游戏目录。
+- “生成数据包”只读源目录，输出到单独的输出根目录；输出目录不允许位于游戏目录内，已有输出包也不会被覆盖。
+- “单游戏 APK”把运行时 APK 和游戏数据复制到临时工作目录处理，再输出到独立目录；输出目录同样禁止放在游戏目录内。
+- Ren'Py 构建现在会先把项目复制到临时目录，再运行 `lint` 和 `android_build`；`.rpyc`、缓存和构建文件不会写回源项目。
+- 测试覆盖了数据包源目录哈希不变、Ren'Py 临时副本隔离、单 APK 输出目录守卫等场景。
+
 ## 后端插件
 
 引擎识别和 Android 路线规划在核心里；真正执行打包的是 `galport/backends/` 下的后端插件：
@@ -392,7 +404,8 @@ GUI 已切换为选定的 **F · TouchGal 卡片风**：
 
 ## 路线图
 
-- **v0.6.3（当前）**：路径栏文件夹图标可直接打开目录选择器，选完自动分析
+- **v0.6.4（当前）**：源目录保护加固；Ren'Py 构建改在临时副本上执行；数据包/单 APK 增加源目录校验测试
+- **v0.6.3**：路径栏文件夹图标可直接打开目录选择器，选完自动分析
 - **v0.6.2**：便携版附带桌面快捷方式创建脚本，支持“创建快捷方式并启动”
 - **v0.6.1**：F · TouchGal 卡片风主界面；CustomTkinter；路径粘贴/拖入；游戏卡与运行时卡；同风格单 APK 对话框
 - **v0.6**：Tyranor-Next 数据包生成；保留 exe/DLL 和顶层脚本

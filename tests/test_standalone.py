@@ -15,8 +15,13 @@ from galport.standalone import (
     _property_value,
     _validate_package,
     _validate_runtime,
+    build_standalone_nscripter,
 )
+from galport.detector import detect_game
 from galport.errors import BuildError
+from galport.planner import build_plan
+from galport.shortcut import resolve_input
+from tests.helpers import make_game
 
 
 class StandaloneHelperTests(unittest.TestCase):
@@ -66,6 +71,37 @@ class StandaloneHelperTests(unittest.TestCase):
             digest, warnings = _validate_runtime(apk)
             self.assertEqual(len(digest), 64)
             self.assertTrue(any("SHA256" in warning for warning in warnings))
+
+    def test_output_inside_source_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            game = make_game(
+                base / "Tsukihime",
+                {
+                    "arc.nsa": b"nsa",
+                    "0.txt": "script",
+                    "Tsukihime.exe": b"NScripter Version 2.61",
+                },
+            )
+            runtime = base / "runtime.apk"
+            with zipfile.ZipFile(runtime, "w") as zf:
+                zf.writestr("classes.dex", b"dex")
+                zf.writestr("lib/arm64-v8a/libonsyuri.so", b"lib")
+            resolved = resolve_input(game)
+            detection = detect_game(resolved)
+            plan = build_plan(resolved, detection)
+            self.assertEqual(detection.engine, "nscripter")
+            with self.assertRaises(BuildError):
+                build_standalone_nscripter(
+                    resolved,
+                    detection,
+                    plan,
+                    None,
+                    runtime,
+                    game / "out",
+                    rights_ok=True,
+                )
+            self.assertFalse((game / "out").exists())
 
     def test_append_launcher_dex(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

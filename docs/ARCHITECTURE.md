@@ -38,7 +38,8 @@ CLI / GUI rendering              staging / build backend
    external multi-engine runtime (Tyranor-Next) or marked unsupported; the
    catalog distinguishes the two.
 3. **Source is read-only.** `scan` never writes. `prepare` writes only to an
-   explicit output directory outside the source tree.
+   explicit output directory outside the source tree. Ren'Py builds run their
+   lint/android_build commands on a temporary copy of the project.
 4. **No DRM bypass.** Protected archives, external Windows plugins and
    anti-tamper schemes are reported as risks, not cracked.
 5. **Local only.** No telemetry, upload or asset download in v0.1.

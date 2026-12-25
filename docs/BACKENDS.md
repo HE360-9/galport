@@ -99,14 +99,19 @@ The detector, planner and CLI do not need to change if the engine id and route i
 - project has `android.json` or `.android.json`
 - by default, output is not inside the project
 
-It then runs:
+It then copies the project to a temporary directory and runs:
 
-1. `renpy <project> lint --error-code`
-2. `renpy launcher android_build <project> --destination <output> [--bundle] [--install] [--launch]`
+1. `renpy <project-copy> lint --error-code`
+2. `renpy launcher android_build <project-copy> --destination <output> [--bundle] [--install] [--launch]`
 
-The build log is written to `galport-renpy-build.log` in the output directory. New `.apk`/`.aab` files are hashed with SHA256.
+The temporary copy is removed after the build. Ren'Py lint/build can generate
+`.rpyc`, cache and build files; running on a copy keeps the source project
+read-only. The build log is written to `galport-renpy-build.log` in the output
+directory. New `.apk`/`.aab` files are hashed with SHA256.
 
-`--dry-run` performs preflight and prints commands without executing anything.
+`--dry-run` performs preflight and prints commands without executing anything;
+the printed project path is the source project. A real build uses the temporary
+copy.
 
 ## Safety rules
 

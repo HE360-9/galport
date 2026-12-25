@@ -106,13 +106,25 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - Shortcut targets the `GalPort.exe` next to the script and uses its embedded icon
 - README documents the shortcut workflow
 
-## v0.6.3 — current: clickable folder icon
+## v0.6.3 — clickable folder icon
 
 - The folder icon on the left of the path bar is now a clickable button
 - Clicking it opens the native directory picker, starting near the current path
 - Selecting a directory fills the path and starts analysis immediately
 - Drag-and-drop registration extended to the folder button
 - GUI smoke test covers picking a folder and analyzing it
+
+## v0.6.4 — current: stronger source protection
+
+- Ren'Py lint and android_build now run on a temporary copy of the project;
+  `.rpyc`, cache and build files cannot be written back to the source tree
+- Staging and standalone output paths remain guarded against being inside the
+  game source directory
+- Source-tree hashing test added for the runtime-data staging path
+- Ren'Py test mutates the project copy and verifies the original stays unchanged
+- Actual NScripter source check against a local game confirmed all 49 files and
+  their SHA256 hashes were unchanged after staging
+- UI completion messages now state that the source game directory was not modified
 
 ## v0.7.0 — Krkr2 standalone
 

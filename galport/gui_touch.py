@@ -710,7 +710,7 @@ class GalPortFApp:
         ).pack(anchor="w")
         ctk.CTkLabel(
             inner,
-            text="使用 Ren'Py 官方 android_build 生成 APK/AAB。需要本机 SDK、RAPT 和 Android SDK 已配置好。",
+            text="使用 Ren'Py 官方 android_build 生成 APK/AAB。构建会先复制到临时目录，源项目不会被修改；需要本机 SDK、RAPT 和 Android SDK 已配置好。",
             font=("Microsoft YaHei UI", 11),
             text_color="#7c8fa2",
             anchor="w",
@@ -1336,7 +1336,9 @@ class GalPortFApp:
         self.status_var.set(f"运行时数据包已生成: {result.game_dir}")
         self._append_text("\n\n" + "=" * 56 + "\n" + format_stage(result))
         messagebox.showinfo(
-            "完成", f"运行时数据包已生成:\n{result.game_dir}", parent=self.root
+            "完成",
+            f"运行时数据包已生成:\n{result.game_dir}\n\n源游戏目录未被修改。",
+            parent=self.root,
         )
 
     def _stage_failed(self, exc: Exception) -> None:
@@ -1376,7 +1378,7 @@ class GalPortFApp:
         self.status_var.set(f"单游戏 APK 已生成: {result.apk_path}")
         messagebox.showinfo(
             "完成",
-            f"单游戏 APK 已生成:\n{result.apk_path}\n\n包名: {result.package_name}",
+            f"单游戏 APK 已生成:\n{result.apk_path}\n\n包名: {result.package_name}\n源游戏目录未被修改。",
             parent=self.root,
         )
 
