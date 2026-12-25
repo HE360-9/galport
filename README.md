@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.6.1 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.6.2 Alpha）
 
 [GitHub 仓库](https://github.com/HE360-9/galport) · [Releases](https://github.com/HE360-9/galport/releases)
 
@@ -12,7 +12,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.6.1 状态 |
+| 引擎 | 识别 | Android 路线 | v0.6.2 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
@@ -71,6 +71,8 @@ powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1 -Python "D:\9
 
 这里的构建使用 **onedir** 而不是 onefile：onefile 在当前环境的非 ASCII（中文）路径下启动会报
 `Could not create temporary directory!`，目录版可以从中文路径运行。分发时请保留 `GalPort.exe` 和 `_internal` 目录的相对位置。
+
+便携包还附带 `Create-Desktop-Shortcut.cmd`。双击它可以选择直接启动、创建桌面快捷方式、创建并启动，或删除快捷方式；创建后的 `GalPort.lnk` 指向当前目录里的 `GalPort.exe`。移动或重命名解压目录后重新运行脚本即可更新快捷方式。
 
 前端选定的是 V2 的 **F · TouchGal 卡片风**，已经实现到 `galport/gui_touch.py`：顶部导航、浅蓝 banner、大路径输入、游戏卡片、运行时卡片和单独的分析详情页。三版概念稿仍在 [frontend-designs/v2/index.html](frontend-designs/v2/index.html)，旧版 V1 在 [frontend-designs/index.html](frontend-designs/index.html)。
 
@@ -390,7 +392,8 @@ GUI 已切换为选定的 **F · TouchGal 卡片风**：
 
 ## 路线图
 
-- **v0.6.1（当前）**：F · TouchGal 卡片风主界面；CustomTkinter；路径粘贴/拖入；游戏卡与运行时卡；同风格单 APK 对话框
+- **v0.6.2（当前）**：便携版附带桌面快捷方式创建脚本，支持“创建快捷方式并启动”
+- **v0.6.1**：F · TouchGal 卡片风主界面；CustomTkinter；路径粘贴/拖入；游戏卡与运行时卡；同风格单 APK 对话框
 - **v0.6**：Tyranor-Next 数据包生成；保留 exe/DLL 和顶层脚本
 - **v0.7**：Krkr2 单游戏 APK（源码级 bootstrap）；Tyranor 外部运行时的真机兼容性测试
 - **v0.8**：TyranoScript/Capacitor、RPG Maker MV/MZ 后端；音频/字体体积优化
@@ -418,7 +421,7 @@ galport/
 │  ├─ gui_touch.py      F 版 CustomTkinter 主界面
 │  ├─ gui.py            旧版 Tkinter 界面
 ├─ scripts/             Windows 打包脚本
-├─ packaging/           便携版说明
+├─ packaging/           便携版说明、桌面快捷方式脚本
 ├─ frontend-designs/    三版前端概念稿和截图
 ├─ galport_app.py       桌面版入口
 ├─ tests/               单元测试

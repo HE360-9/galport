@@ -85,7 +85,7 @@ these new engines.
 Known gap: Tyranor-Next itself is still an external app and no real-game
 device compatibility testing has been run. LiveMaker remains unsupported.
 
-## v0.6.1 — current: TouchGal-style F frontend
+## v0.6.1 — TouchGal-style F frontend
 
 - Replaced the main window with the selected **F · TouchGal cards** design,
   implemented using CustomTkinter
@@ -97,6 +97,14 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - CTk-styled standalone APK dialog
 - Windows portable packaging with `customtkinter` and `pillow` bundled
 - UI smoke tests added
+
+## v0.6.2 — current: desktop shortcut helper
+
+- Windows portable package includes `Create-Desktop-Shortcut.cmd`
+- Menu can launch GalPort, create `GalPort.lnk` on the desktop, create-and-launch,
+  or remove the shortcut
+- Shortcut targets the `GalPort.exe` next to the script and uses its embedded icon
+- README documents the shortcut workflow
 
 ## v0.7.0 — Krkr2 standalone
 

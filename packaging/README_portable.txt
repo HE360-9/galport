@@ -1,9 +1,19 @@
-GalPort 0.6.1 - Windows 便携版
+GalPort 0.6.2 - Windows 便携版
 ================================
 
 启动方式：
  双击 GalPort.exe。
  必须保留 GalPort.exe 和 _internal 文件夹的相对位置；不要只移动 exe。
+
+桌面快捷方式：
+ 双击 Create-Desktop-Shortcut.cmd，可选择：
+   [1] 直接启动 GalPort
+   [2] 创建桌面快捷方式并启动
+   [3] 只创建桌面快捷方式
+   [4] 删除桌面快捷方式
+   [5] 退出
+ 快捷方式指向当前解压目录里的 GalPort.exe；如果移动或重命名了该目录，请重新运行本脚本。
+ 创建后，双击桌面的 GalPort.lnk 即可启动。
 
 界面：
  - 工作台采用白底蓝/粉的 TouchGal 风格界面，顶部有路径输入、当前游戏卡和运行时卡片。
@@ -28,5 +38,5 @@ GalPort 0.6.1 - Windows 便携版
  - Tyranor-Next、Krkr2、OnscripterYuri 等运行时不在本软件内，需要从各自上游安装。
  - 外部运行时及具体游戏的兼容性需要真机测试。
 
-版本：0.6.1
+版本：0.6.2
 仓库：https://github.com/HE360-9/galport

@@ -37,6 +37,10 @@ $readme = Join-Path $root "packaging\README_portable.txt"
 if (Test-Path -LiteralPath $readme) {
     Copy-Item -LiteralPath $readme -Destination (Join-Path $distDir "README.txt") -Force
 }
+$shortcutScript = Join-Path $root "packaging\Create-Desktop-Shortcut.cmd"
+if (Test-Path -LiteralPath $shortcutScript) {
+    Copy-Item -LiteralPath $shortcutScript -Destination (Join-Path $distDir "Create-Desktop-Shortcut.cmd") -Force
+}
 Write-Output "Portable app: $(Join-Path $distDir "$Name.exe")"
 
 if ($Zip) {
