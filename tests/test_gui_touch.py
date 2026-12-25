@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     import customtkinter as ctk
@@ -38,6 +39,30 @@ class TouchGalGuiSmokeTests(unittest.TestCase):
                 self.assertEqual(app.primary_button.cget("text"), "生成数据包")
                 self.assertEqual(app.secondary_button.cget("text"), "分析详情")
                 self.assertIn("artemis", app.catalog_textbox.get("1.0", "end").lower())
+            finally:
+                ui_root.destroy()
+
+    def test_folder_button_opens_picker_and_analyzes(self) -> None:
+        from galport.gui_touch import GalPortFApp
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = make_game(
+                Path(temp) / "ArtemisGame",
+                {"system.ini": "[Artemis]", "data.pfs": b"pfs"},
+            )
+            ui_root = ctk.CTk()
+            ui_root.withdraw()
+            try:
+                app = GalPortFApp(ui_root)
+                with patch(
+                    "galport.gui_touch.filedialog.askdirectory",
+                    return_value=str(root),
+                ) as picker:
+                    app.folder_button.invoke()
+                picker.assert_called_once()
+                self.assertEqual(app.path_var.get(), str(root))
+                self.assertIsNotNone(app._scan)
+                self.assertEqual(app._scan.detection.engine, "artemis")
             finally:
                 ui_root.destroy()
 

@@ -98,13 +98,21 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - Windows portable packaging with `customtkinter` and `pillow` bundled
 - UI smoke tests added
 
-## v0.6.2 — current: desktop shortcut helper
+## v0.6.2 — desktop shortcut helper
 
 - Windows portable package includes `Create-Desktop-Shortcut.cmd`
 - Menu can launch GalPort, create `GalPort.lnk` on the desktop, create-and-launch,
   or remove the shortcut
 - Shortcut targets the `GalPort.exe` next to the script and uses its embedded icon
 - README documents the shortcut workflow
+
+## v0.6.3 — current: clickable folder icon
+
+- The folder icon on the left of the path bar is now a clickable button
+- Clicking it opens the native directory picker, starting near the current path
+- Selecting a directory fills the path and starts analysis immediately
+- Drag-and-drop registration extended to the folder button
+- GUI smoke test covers picking a folder and analyzing it
 
 ## v0.7.0 — Krkr2 standalone
 

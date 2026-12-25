@@ -64,7 +64,7 @@ class GalPortFApp:
 
         self.path_var = tk.StringVar()
         self.status_var = tk.StringVar(
-            value="粘贴或拖入游戏路径，也可以点击“浏览…”选择文件夹、exe 或 .lnk。"
+            value="点击文件夹图标选择游戏，也可以拖入游戏目录、exe 或 .lnk。"
         )
         self.sdk_var = tk.StringVar(value=os.environ.get("GALPORT_RENPY_SDK", ""))
         self.build_output_var = tk.StringVar(
@@ -291,7 +291,7 @@ class GalPortFApp:
         ).pack(side="left")
         ctk.CTkLabel(
             left,
-            text="选一个游戏文件夹，识别引擎，看看它适合怎么移植。",
+            text="点路径栏左侧的文件夹图标选择游戏，识别引擎，看看它适合怎么移植。",
             font=("Microsoft YaHei UI", 11),
             text_color="#6f859b",
             height=20,
@@ -306,17 +306,25 @@ class GalPortFApp:
             border_color="#d9eafb",
         )
         self.search_frame.pack(fill="x")
-        ctk.CTkLabel(
+        self.folder_button = ctk.CTkButton(
             self.search_frame,
             text="📁",
+            width=36,
+            height=32,
+            corner_radius=8,
+            fg_color="#f4faff",
+            hover_color="#e4f2ff",
+            text_color="#6f8fad",
+            border_width=1,
+            border_color="#d9e8f8",
             font=("Segoe UI Emoji", 14),
-            text_color="#7b99b8",
-            fg_color="transparent",
-        ).pack(side="left", padx=(11, 4), pady=4)
+            command=self.choose_folder,
+        )
+        self.folder_button.pack(side="left", padx=(8, 2), pady=4)
         self.path_entry = ctk.CTkEntry(
             self.search_frame,
             textvariable=self.path_var,
-            placeholder_text="粘贴或拖入游戏目录、exe 或 .lnk",
+            placeholder_text="点击左侧文件夹图标选择游戏，或拖入游戏目录",
             height=34,
             corner_radius=8,
             border_width=0,
@@ -956,6 +964,7 @@ class GalPortFApp:
             getattr(self, "banner_left", None),
             getattr(self, "banner_art_label", None),
             self.search_frame,
+            self.folder_button,
             self.path_entry,
             self.paste_button,
             self.browse_button,
@@ -1018,9 +1027,18 @@ class GalPortFApp:
             menu.grab_release()
 
     def choose_folder(self) -> None:
-        directory = filedialog.askdirectory(
-            parent=self.root, title="选择游戏文件夹"
-        )
+        current = self.path_var.get().strip()
+        options: dict[str, object] = {
+            "parent": self.root,
+            "title": "选择游戏文件夹",
+        }
+        if current:
+            candidate = Path(current)
+            if candidate.is_dir():
+                options["initialdir"] = str(candidate)
+            elif candidate.is_file():
+                options["initialdir"] = str(candidate.parent)
+        directory = filedialog.askdirectory(**options)
         if directory:
             self.path_var.set(directory)
             self.analyze()
