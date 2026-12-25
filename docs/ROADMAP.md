@@ -126,7 +126,7 @@ device compatibility testing has been run. LiveMaker remains unsupported.
   their SHA256 hashes were unchanged after staging
 - UI completion messages now state that the source game directory was not modified
 
-## v0.6.5 — current: built-in output file library
+## v0.6.5 — built-in output file library
 
 - Added a “文件库” page with open-folder, per-entry open/delete and location controls
 - Runtime data packages, standalone APKs and Ren'Py builds default to the library
@@ -135,6 +135,13 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - Library path is configurable and stored in `galport-settings.json` next to the app
 - Library paths inside the current game source are rejected
 - Tests cover library path env override, settings roundtrip, write probe and GUI page creation
+
+## v0.6.6 — current: file-library open fallback
+
+- “打开文件夹” now launches `explorer.exe` directly instead of using ShellExecute
+- If direct Explorer launch fails, the library path is copied to the clipboard
+- Added an explicit “复制路径” button on the file-library page
+- Tests cover the direct Explorer launch path
 
 ## v0.7.0 — Krkr2 standalone
 

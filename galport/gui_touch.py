@@ -725,7 +725,7 @@ class GalPortFApp:
         ).pack(anchor="w")
         ctk.CTkLabel(
             title_box,
-            text="生成的运行时数据包和 APK 都会保存到这里；需要时点开就能取出。",
+            text="生成的运行时数据包和 APK 都会保存到这里；需要时点开就能取出。若自动打开被安全软件拦截，可点“复制路径”后粘贴到资源管理器。",
             font=("Microsoft YaHei UI", 10),
             text_color="#7c8fa2",
             anchor="w",
@@ -735,6 +735,7 @@ class GalPortFApp:
         for label, command in (
             ("更改位置", self.choose_library),
             ("刷新", self.refresh_library),
+            ("复制路径", self.copy_library_path),
         ):
             ctk.CTkButton(
                 actions,
@@ -982,17 +983,55 @@ class GalPortFApp:
             command=lambda path=entry: self._delete_library_entry(path),
         ).pack(side="left")
 
-    def _open_library(self, path: Path) -> None:
+    def _copy_path_to_clipboard(self, path: Path) -> bool:
         try:
-            if os.name == "nt":
+            self.root.clipboard_clear()
+            self.root.clipboard_append(str(path))
+            self.root.update_idletasks()
+            return True
+        except tk.TclError:
+            return False
+
+    def copy_library_path(self) -> None:
+        path = self._library_path()
+        if self._copy_path_to_clipboard(path):
+            self.status_var.set(f"文件库路径已复制: {path}")
+
+    def _open_library(self, path: Path) -> None:
+        if os.name == "nt":
+            try:
+                # Prefer launching explorer.exe directly. os.startfile goes through
+                # ShellExecute, which some security suites block for unsigned apps
+                # even when the folder itself is writable.
                 if path.is_file():
-                    subprocess.Popen(["explorer", "/select,", str(path)])
+                    subprocess.Popen(["explorer.exe", "/select,", str(path)])
                 else:
+                    subprocess.Popen(["explorer.exe", str(path)])
+                return
+            except OSError as exc:
+                try:
                     os.startfile(str(path))
-            else:
-                subprocess.Popen(["xdg-open", str(path)])
+                    return
+                except OSError:
+                    self._copy_path_to_clipboard(path)
+                    messagebox.showinfo(
+                        "无法打开",
+                        f"Windows 拒绝从 GalPort 打开这个位置:\n{path}\n\n"
+                        "已把路径复制到剪贴板。请按 Win+E 打开资源管理器，"
+                        "粘贴到地址栏后回车。\n"
+                        f"系统错误: {exc}",
+                        parent=self.root,
+                    )
+                    return
+        try:
+            subprocess.Popen(["xdg-open", str(path)])
         except OSError as exc:
-            messagebox.showerror("无法打开", str(exc), parent=self.root)
+            self._copy_path_to_clipboard(path)
+            messagebox.showinfo(
+                "无法打开",
+                f"无法打开这个位置:\n{path}\n\n路径已复制到剪贴板。\n{exc}",
+                parent=self.root,
+            )
 
     def _open_library_entry(self, path: Path) -> None:
         if not path.exists():
@@ -1027,6 +1066,8 @@ class GalPortFApp:
     def open_library(self) -> None:
         path = self._ensure_library()
         if path is not None:
+            self._copy_path_to_clipboard(path)
+            self.status_var.set(f"文件库路径已复制: {path}")
             self._open_library(path)
 
     def choose_library(self) -> None:

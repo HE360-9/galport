@@ -59,6 +59,24 @@ class TouchGalGuiSmokeTests(unittest.TestCase):
             finally:
                 ui_root.destroy()
 
+    @unittest.skipIf(os.name != "nt", "Windows explorer test")
+    def test_open_library_prefers_direct_explorer(self) -> None:
+        from galport.gui_touch import GalPortFApp
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "library"
+            target.mkdir()
+            ui_root = ctk.CTk()
+            ui_root.withdraw()
+            try:
+                app = GalPortFApp(ui_root)
+                with patch("galport.gui_touch.subprocess.Popen") as popen:
+                    app._open_library(target)
+                self.assertEqual(popen.call_args.args[0][0], "explorer.exe")
+                self.assertEqual(popen.call_args.args[0][1], str(target))
+            finally:
+                ui_root.destroy()
+
     def test_folder_button_opens_picker_and_analyzes(self) -> None:
         from galport.gui_touch import GalPortFApp
 
