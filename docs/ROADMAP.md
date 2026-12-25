@@ -114,7 +114,7 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - Drag-and-drop registration extended to the folder button
 - GUI smoke test covers picking a folder and analyzing it
 
-## v0.6.4 — current: stronger source protection
+## v0.6.4 — stronger source protection
 
 - Ren'Py lint and android_build now run on a temporary copy of the project;
   `.rpyc`, cache and build files cannot be written back to the source tree
@@ -125,6 +125,16 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - Actual NScripter source check against a local game confirmed all 49 files and
   their SHA256 hashes were unchanged after staging
 - UI completion messages now state that the source game directory was not modified
+
+## v0.6.5 — current: built-in output file library
+
+- Added a “文件库” page with open-folder, per-entry open/delete and location controls
+- Runtime data packages, standalone APKs and Ren'Py builds default to the library
+- Default library is `library\` next to the portable executable; a
+  `%USERPROFILE%\GalPort Library` fallback is used if the app directory is read-only
+- Library path is configurable and stored in `galport-settings.json` next to the app
+- Library paths inside the current game source are rejected
+- Tests cover library path env override, settings roundtrip, write probe and GUI page creation
 
 ## v0.7.0 — Krkr2 standalone
 

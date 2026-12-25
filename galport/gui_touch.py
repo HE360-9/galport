@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import threading
 import tkinter as tk
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
@@ -28,6 +31,14 @@ from .backends import BackendContext, get_backend
 from .detector import detect_game
 from .errors import GalPortError
 from .formatting import format_build, format_scan, format_stage, format_standalone
+from .library import (
+    default_library_dir,
+    ensure_library_dir,
+    fallback_library_dir,
+    list_library_entries,
+    load_library_dir,
+    save_library_dir,
+)
 from .models import BuildOptions
 from .planner import build_plan
 from .runtime_catalog import catalog_text
@@ -45,6 +56,7 @@ class GalPortFApp:
 
     NAV_ITEMS = (
         ("workbench", "工作台"),
+        ("library", "文件库"),
         ("renpy", "Ren'Py 构建"),
         ("catalog", "运行时目录"),
         ("details", "分析详情"),
@@ -67,9 +79,8 @@ class GalPortFApp:
             value="点击文件夹图标选择游戏，也可以拖入游戏目录、exe 或 .lnk。"
         )
         self.sdk_var = tk.StringVar(value=os.environ.get("GALPORT_RENPY_SDK", ""))
-        self.build_output_var = tk.StringVar(
-            value=str(Path.cwd() / "galport-build-out")
-        )
+        self.library_var = tk.StringVar(value=str(load_library_dir()))
+        self.build_output_var = tk.StringVar(value=self.library_var.get())
         self.bundle_var = tk.BooleanVar(value=False)
         self.install_var = tk.BooleanVar(value=False)
         self.launch_var = tk.BooleanVar(value=False)
@@ -230,6 +241,7 @@ class GalPortFApp:
 
     def _build_pages(self) -> None:
         self._pages["workbench"] = self._build_workbench_page()
+        self._pages["library"] = self._build_library_page()
         self._pages["renpy"] = self._build_renpy_page()
         self._pages["catalog"] = self._build_catalog_page()
         self._pages["details"] = self._build_details_page()
@@ -696,6 +708,356 @@ class GalPortFApp:
             for widget in (card, icon, name_label, sub_label):
                 widget.bind("<Button-1>", lambda _event: self.show_page("catalog"))
 
+    def _build_library_page(self):
+        page = ctk.CTkFrame(self.page_container, fg_color="#f5f9ff", corner_radius=0)
+        inner = ctk.CTkFrame(page, fg_color="transparent")
+        inner.pack(fill="both", expand=True, padx=38, pady=(18, 22))
+        head = ctk.CTkFrame(inner, fg_color="transparent")
+        head.pack(fill="x")
+        title_box = ctk.CTkFrame(head, fg_color="transparent")
+        title_box.pack(side="left", anchor="w")
+        ctk.CTkLabel(
+            title_box,
+            text="文件库",
+            font=("Microsoft YaHei UI", 20, "bold"),
+            text_color="#1d2e44",
+            anchor="w",
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            title_box,
+            text="生成的运行时数据包和 APK 都会保存到这里；需要时点开就能取出。",
+            font=("Microsoft YaHei UI", 10),
+            text_color="#7c8fa2",
+            anchor="w",
+        ).pack(anchor="w", pady=(4, 0))
+        actions = ctk.CTkFrame(head, fg_color="transparent")
+        actions.pack(side="right", anchor="n")
+        for label, command in (
+            ("更改位置", self.choose_library),
+            ("刷新", self.refresh_library),
+        ):
+            ctk.CTkButton(
+                actions,
+                text=label,
+                width=78,
+                height=30,
+                corner_radius=8,
+                fg_color="#f4faff",
+                hover_color="#e4f2ff",
+                text_color="#3d6fa8",
+                border_width=1,
+                border_color="#d9e8f8",
+                font=("Microsoft YaHei UI", 10),
+                command=command,
+            ).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(
+            actions,
+            text="打开文件夹",
+            width=96,
+            height=30,
+            corner_radius=8,
+            fg_color="#0072e8",
+            hover_color="#005fc1",
+            text_color="#ffffff",
+            font=("Microsoft YaHei UI", 10, "bold"),
+            command=self.open_library,
+        ).pack(side="left")
+
+        path_card = ctk.CTkFrame(
+            inner,
+            fg_color="#ffffff",
+            corner_radius=14,
+            border_width=1,
+            border_color="#e8f1fa",
+        )
+        path_card.pack(fill="x", pady=(14, 10))
+        ctk.CTkLabel(
+            path_card,
+            text="当前目录",
+            font=("Microsoft YaHei UI", 9),
+            text_color="#96a6b8",
+            anchor="w",
+        ).pack(anchor="w", padx=16, pady=(10, 0))
+        self.library_path_label = ctk.CTkLabel(
+            path_card,
+            text=self.library_var.get(),
+            font=("Microsoft YaHei UI", 11),
+            text_color="#3f5a75",
+            anchor="w",
+            justify="left",
+            wraplength=1050,
+        )
+        self.library_path_label.pack(anchor="w", padx=16, pady=(2, 12))
+
+        self.library_list_frame = ctk.CTkScrollableFrame(
+            inner,
+            fg_color="#f5f9ff",
+            corner_radius=0,
+            scrollbar_button_color="#d8e6f5",
+            scrollbar_button_hover_color="#bfd4ea",
+        )
+        self.library_list_frame.pack(fill="both", expand=True)
+        return page
+
+    def _library_path(self) -> Path:
+        value = self.library_var.get().strip()
+        return Path(value).expanduser() if value else default_library_dir()
+
+    def _library_inside_current_source(self, path: Path) -> bool:
+        if self._scan is None:
+            return False
+        root = Path(self._scan.root).resolve()
+        candidate = path.expanduser().resolve()
+        return candidate == root or root in candidate.parents
+
+    def _set_library_path(self, path: Path, *, save: bool = True) -> None:
+        old = self.library_var.get()
+        new = str(Path(path).expanduser())
+        self.library_var.set(new)
+        if not self.build_output_var.get().strip() or self.build_output_var.get() == old:
+            self.build_output_var.set(new)
+        if hasattr(self, "library_path_label"):
+            self.library_path_label.configure(text=new)
+        if save:
+            save_library_dir(Path(new))
+
+    def _ensure_library(self, show_error: bool = True) -> Path | None:
+        path = self._library_path()
+        if self._library_inside_current_source(path):
+            if show_error:
+                messagebox.showerror(
+                    "文件库位置无效",
+                    "文件库不能放在当前游戏源目录内。\n"
+                    "请到“文件库”页点击“更改位置”，选择一个游戏目录之外的位置。",
+                    parent=self.root,
+                )
+            return None
+        if ensure_library_dir(path):
+            return path
+        fallback = fallback_library_dir()
+        if (
+            fallback != path
+            and not self._library_inside_current_source(fallback)
+            and ensure_library_dir(fallback)
+        ):
+            self._set_library_path(fallback)
+            self.status_var.set(f"默认文件库不可写，已切换到: {fallback}")
+            return fallback
+        if show_error:
+            messagebox.showerror(
+                "文件库不可写",
+                "无法创建或写入文件库目录:\n"
+                f"{path}\n\n"
+                "请到“文件库”页点击“更改位置”，或检查 360/Defender 等安全软件是否阻止了 GalPort。",
+                parent=self.root,
+            )
+        return None
+
+    def refresh_library(self) -> None:
+        self._refresh_library()
+
+    def _refresh_library(self) -> None:
+        if not hasattr(self, "library_list_frame"):
+            return
+        for child in self.library_list_frame.winfo_children():
+            child.destroy()
+        path = self._ensure_library(show_error=False)
+        if path is None:
+            self.library_path_label.configure(text=self.library_var.get())
+            ctk.CTkLabel(
+                self.library_list_frame,
+                text="文件库不可用。请检查路径权限，或点击“更改位置”换一个目录。",
+                font=("Microsoft YaHei UI", 11),
+                text_color="#9a6a37",
+                anchor="w",
+            ).pack(fill="x", padx=12, pady=30)
+            return
+        self.library_path_label.configure(text=str(path))
+        entries = list_library_entries(path)
+        if not entries:
+            ctk.CTkLabel(
+                self.library_list_frame,
+                text="文件库还是空的。生成数据包或 APK 后，这里会出现对应内容。",
+                font=("Microsoft YaHei UI", 11),
+                text_color="#91a2b4",
+                anchor="w",
+            ).pack(fill="x", padx=12, pady=30)
+            return
+        for entry in entries:
+            self._add_library_row(entry)
+
+    @staticmethod
+    def _format_bytes(value: int) -> str:
+        if value >= 1024**3:
+            return f"{value / (1024**3):.2f} GB"
+        if value >= 1024**2:
+            return f"{value / (1024**2):.1f} MB"
+        if value >= 1024:
+            return f"{value / 1024:.1f} KB"
+        return f"{value} B"
+
+    def _add_library_row(self, entry: Path) -> None:
+        try:
+            stat = entry.stat()
+            is_dir = entry.is_dir()
+        except OSError:
+            return
+        if is_dir:
+            badge = "DIR"
+            bg = "#eaf5ff"
+            fg = "#2a74b8"
+            kind = "文件夹"
+        else:
+            suffix = entry.suffix.lower().lstrip(".").upper() or "FILE"
+            badge = suffix[:4]
+            bg = "#fff3f7"
+            fg = "#d25f8b"
+            kind = suffix or "文件"
+        row = ctk.CTkFrame(
+            self.library_list_frame,
+            fg_color="#ffffff",
+            corner_radius=12,
+            border_width=1,
+            border_color="#e8f1fa",
+        )
+        row.pack(fill="x", pady=4)
+        ctk.CTkLabel(
+            row,
+            text=badge,
+            width=46,
+            height=36,
+            corner_radius=8,
+            fg_color=bg,
+            text_color=fg,
+            font=("Microsoft YaHei UI", 9, "bold"),
+        ).pack(side="left", padx=(12, 10), pady=10)
+        text_box = ctk.CTkFrame(row, fg_color="transparent")
+        text_box.pack(side="left", fill="x", expand=True, pady=8)
+        ctk.CTkLabel(
+            text_box,
+            text=entry.name,
+            font=("Microsoft YaHei UI", 11, "bold"),
+            text_color="#1d2e44",
+            anchor="w",
+            wraplength=650,
+        ).pack(anchor="w")
+        meta = f"{kind} · {datetime.fromtimestamp(stat.st_mtime):%Y-%m-%d %H:%M}"
+        if not is_dir:
+            meta += f" · {self._format_bytes(stat.st_size)}"
+        ctk.CTkLabel(
+            text_box,
+            text=meta,
+            font=("Microsoft YaHei UI", 9),
+            text_color="#91a2b4",
+            anchor="w",
+        ).pack(anchor="w")
+        buttons = ctk.CTkFrame(row, fg_color="transparent")
+        buttons.pack(side="right", padx=(8, 12))
+        ctk.CTkButton(
+            buttons,
+            text="打开",
+            width=58,
+            height=28,
+            corner_radius=8,
+            fg_color="#f4faff",
+            hover_color="#e4f2ff",
+            text_color="#3d6fa8",
+            border_width=1,
+            border_color="#d9e8f8",
+            font=("Microsoft YaHei UI", 9),
+            command=lambda path=entry: self._open_library_entry(path),
+        ).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(
+            buttons,
+            text="删除",
+            width=58,
+            height=28,
+            corner_radius=8,
+            fg_color="#fff5f7",
+            hover_color="#ffe7ed",
+            text_color="#c04f78",
+            border_width=1,
+            border_color="#f3dce4",
+            font=("Microsoft YaHei UI", 9),
+            command=lambda path=entry: self._delete_library_entry(path),
+        ).pack(side="left")
+
+    def _open_library(self, path: Path) -> None:
+        try:
+            if os.name == "nt":
+                if path.is_file():
+                    subprocess.Popen(["explorer", "/select,", str(path)])
+                else:
+                    os.startfile(str(path))
+            else:
+                subprocess.Popen(["xdg-open", str(path)])
+        except OSError as exc:
+            messagebox.showerror("无法打开", str(exc), parent=self.root)
+
+    def _open_library_entry(self, path: Path) -> None:
+        if not path.exists():
+            self._refresh_library()
+            return
+        self._open_library(path)
+
+    def _delete_library_entry(self, path: Path) -> None:
+        if self._busy:
+            return
+        if not path.exists():
+            self._refresh_library()
+            return
+        kind = "文件夹" if path.is_dir() else "文件"
+        if not messagebox.askyesno(
+            "删除" + kind,
+            f"确定从文件库删除这个{kind}吗？\n\n{path.name}",
+            parent=self.root,
+        ):
+            return
+        try:
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        except OSError as exc:
+            messagebox.showerror("删除失败", str(exc), parent=self.root)
+            return
+        self._refresh_library()
+        self.status_var.set(f"已从文件库删除: {path.name}")
+
+    def open_library(self) -> None:
+        path = self._ensure_library()
+        if path is not None:
+            self._open_library(path)
+
+    def choose_library(self) -> None:
+        current = self._library_path()
+        initial = current if current.is_dir() else current.parent
+        selected = filedialog.askdirectory(
+            parent=self.root,
+            title="选择文件库目录",
+            initialdir=str(initial),
+        )
+        if not selected:
+            return
+        path = Path(selected).expanduser()
+        if self._library_inside_current_source(path):
+            messagebox.showerror(
+                "文件库位置无效",
+                "文件库不能放在当前游戏源目录内，请选择游戏目录之外的位置。",
+                parent=self.root,
+            )
+            return
+        if not ensure_library_dir(path):
+            messagebox.showerror(
+                "文件库不可写",
+                f"无法创建或写入目标目录:\n{path}\n\n请换一个目录，或检查安全软件权限。",
+                parent=self.root,
+            )
+            return
+        self._set_library_path(path)
+        self._refresh_library()
+        self.status_var.set(f"文件库已切换到: {path}")
+
     def _build_renpy_page(self):
         page = self._make_scroll_page()
         inner = ctk.CTkFrame(page, fg_color="transparent")
@@ -946,6 +1308,8 @@ class GalPortFApp:
             page.pack_forget()
         self._pages[key].pack(fill="both", expand=True)
         self._current_page = key
+        if key == "library":
+            self._refresh_library()
         for name, button in self._nav_buttons.items():
             if name == key:
                 button.configure(fg_color="#e7f3ff", text_color="#0072e8")
@@ -1293,14 +1657,13 @@ class GalPortFApp:
             return
         if not self._confirm_rights():
             return
-        output = filedialog.askdirectory(
-            parent=self.root, title="选择输出根目录"
-        )
-        if not output:
+        library = self._ensure_library()
+        if library is None:
             return
+        output = str(library)
         self._busy = True
         self._refresh_buttons()
-        self.status_var.set("正在复制游戏数据，请稍候...")
+        self.status_var.set("正在复制游戏数据到文件库，请稍候...")
         self.root.update_idletasks()
         threading.Thread(
             target=self._stage_worker,
@@ -1333,11 +1696,13 @@ class GalPortFApp:
     def _stage_done(self, result) -> None:
         self._busy = False
         self._refresh_buttons()
-        self.status_var.set(f"运行时数据包已生成: {result.game_dir}")
+        self._refresh_library()
+        self.status_var.set(f"运行时数据包已存入文件库: {result.game_dir}")
         self._append_text("\n\n" + "=" * 56 + "\n" + format_stage(result))
         messagebox.showinfo(
             "完成",
-            f"运行时数据包已生成:\n{result.game_dir}\n\n源游戏目录未被修改。",
+            f"运行时数据包已存入文件库:\n{result.game_dir}\n\n"
+            "可在顶部“文件库”页打开或取出。\n源游戏目录未被修改。",
             parent=self.root,
         )
 
@@ -1364,21 +1729,27 @@ class GalPortFApp:
                 parent=self.root,
             )
             return
+        library = self._ensure_library()
+        if library is None:
+            return
         StandaloneDialogF(
             self.root,
             result,
             self.path_var.get().strip(),
             self._standalone_done,
+            output_dir=str(library),
         )
 
     def _standalone_done(self, result) -> None:
         self._append_text(
             "\n\n" + "=" * 56 + "\n" + format_standalone(result)
         )
-        self.status_var.set(f"单游戏 APK 已生成: {result.apk_path}")
+        self._refresh_library()
+        self.status_var.set(f"单游戏 APK 已存入文件库: {result.apk_path}")
         messagebox.showinfo(
             "完成",
-            f"单游戏 APK 已生成:\n{result.apk_path}\n\n包名: {result.package_name}\n源游戏目录未被修改。",
+            f"单游戏 APK 已存入文件库:\n{result.apk_path}\n\n"
+            f"包名: {result.package_name}\n源游戏目录未被修改。",
             parent=self.root,
         )
 
@@ -1400,7 +1771,10 @@ class GalPortFApp:
             return
         output = self.build_output_var.get().strip()
         if not output:
-            output = str(Path.cwd() / "galport-build-out")
+            library = self._ensure_library()
+            if library is None:
+                return
+            output = str(library)
             self.build_output_var.set(output)
         if not self._confirm_rights():
             return
@@ -1460,6 +1834,7 @@ class GalPortFApp:
     def _build_done(self, result) -> None:
         self._busy = False
         self._refresh_buttons()
+        self._refresh_library()
         self._append_text("\n\n" + "=" * 56 + "\n" + format_build(result))
         if result.success:
             self.status_var.set(
@@ -1485,7 +1860,7 @@ class GalPortFApp:
 class StandaloneDialogF(ctk.CTkToplevel):
     """CTk-styled dialog for the NScripter single-game APK builder."""
 
-    def __init__(self, parent, scan, source_path, on_success) -> None:
+    def __init__(self, parent, scan, source_path, on_success, output_dir=None) -> None:
         super().__init__(parent)
         self.parent = parent
         self.scan = scan
@@ -1513,7 +1888,7 @@ class StandaloneDialogF(ctk.CTkToplevel):
             value=os.environ.get("GALPORT_APKTOOL", "")
         )
         self.output_var = tk.StringVar(
-            value=str(Path.cwd() / "galport-standalone-out")
+            value=output_dir or str(Path.cwd() / "galport-standalone-out")
         )
         self.label_var = tk.StringVar(value=Path(scan.root).name)
         self.encoding_var = tk.StringVar(value="gbk")

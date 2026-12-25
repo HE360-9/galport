@@ -127,6 +127,7 @@ hashing.
 - `toolchain.py`: JDK / Android build-tools / apktool discovery.
 - `data/`: injected launcher dex, manifest template, logo/cover/banner assets.
 - `wrapper/`: Java source for the injected launcher.
+- `library.py`: output-library path selection, settings and write checks.
 - `gui_touch.py`: selected F (TouchGal cards) CustomTkinter front-end.
 - `gui.py`: legacy Tkinter UI retained as a fallback.
 - `service.py`: shared scan entry point.

@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.6.4 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.6.5 Alpha）
 
 [GitHub 仓库](https://github.com/HE360-9/galport) · [Releases](https://github.com/HE360-9/galport/releases)
 
@@ -12,7 +12,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.6.4 状态 |
+| 引擎 | 识别 | Android 路线 | v0.6.5 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
@@ -344,15 +344,30 @@ python -m galport gui
 
 GUI 已切换为选定的 **F · TouchGal 卡片风**：
 
-- 白底 + 亮蓝/粉色点缀；顶部导航为“工作台 / Ren'Py 构建 / 运行时目录 / 分析详情”
+- 白底 + 亮蓝/粉色点缀；顶部导航为“工作台 / 文件库 / Ren'Py 构建 / 运行时目录 / 分析详情”
 - 路径栏左侧文件夹图标可直接打开目录选择器，选完自动分析；输入框仍支持 Ctrl+V、粘贴地址和拖入，“浏览…”菜单可选文件夹或 exe/.lnk
 - 当前游戏卡会显示封面样图、引擎、变体标签、置信度、推荐路线和按引擎变化的操作按钮
+- 生成数据包、单游戏 APK 和 Ren'Py 构建默认写入“文件库”，不再每次要求选择输出目录
+- 文件库页可直接打开输出文件夹、查看条目、删除或更换文件库位置
 - Ren'Py 使用独立构建页；运行时目录和分析详情也各自成页
 - 对 NScripter / KiriKiri 以及 Tyranor-Next 支持的引擎生成运行时数据包
 - 对 NScripter 打开同风格的“生成单游戏 APK”对话框
 - 构建或打包在后台线程运行，结果追加到“分析详情”页
 
 仅识别为 Ren'Py 且后端可用时，Ren'Py 构建按钮启用；单游戏 APK 按钮只在识别为 NScripter 时出现。
+
+## 文件库
+
+GUI 主界面新增“文件库”页，用来集中存放输出：
+
+- 默认位置：软件目录下的 `library\`（便携版就是 `GalPort\library\`，可用 `GALPORT_LIBRARY` 覆盖）
+- 如果软件目录不可写，会自动切换到 `C:\Users\<用户名>\GalPort Library`
+- 文件库位置保存在软件目录的 `galport-settings.json`
+- “生成数据包”直接写入文件库根目录；单游戏 APK 和 Ren'Py 构建的输出目录默认也是文件库
+- 文件库页可点击“打开文件夹”，逐项“打开”或“删除”，也可以用“更改位置”切换目录
+- 输出前仍会确认授权；文件库只保存 GalPort 生成的产物，不是游戏素材仓库
+
+![文件库页面](docs/screenshots/ui-f-library.png)
 
 ## 源目录安全
 
@@ -404,7 +419,8 @@ GUI 已切换为选定的 **F · TouchGal 卡片风**：
 
 ## 路线图
 
-- **v0.6.4（当前）**：源目录保护加固；Ren'Py 构建改在临时副本上执行；数据包/单 APK 增加源目录校验测试
+- **v0.6.5（当前）**：新增内置“文件库”，输出自动存入用户目录，可在页面打开或删除
+- **v0.6.4**：源目录保护加固；Ren'Py 构建改在临时副本上执行；数据包/单 APK 增加源目录校验测试
 - **v0.6.3**：路径栏文件夹图标可直接打开目录选择器，选完自动分析
 - **v0.6.2**：便携版附带桌面快捷方式创建脚本，支持“创建快捷方式并启动”
 - **v0.6.1**：F · TouchGal 卡片风主界面；CustomTkinter；路径粘贴/拖入；游戏卡与运行时卡；同风格单 APK 对话框
@@ -432,6 +448,7 @@ galport/
 │  ├─ service.py        CLI 和 GUI 共享入口
 │  ├─ formatting.py     文本输出
 │  ├─ cli.py            命令行
+│  ├─ library.py        输出文件库路径与目录管理
 │  ├─ gui_touch.py      F 版 CustomTkinter 主界面
 │  ├─ gui.py            旧版 Tkinter 界面
 ├─ scripts/             Windows 打包脚本

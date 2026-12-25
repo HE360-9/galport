@@ -42,6 +42,23 @@ class TouchGalGuiSmokeTests(unittest.TestCase):
             finally:
                 ui_root.destroy()
 
+    def test_library_page_creates_env_library(self) -> None:
+        from galport.gui_touch import GalPortFApp
+
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "library"
+            ui_root = ctk.CTk()
+            ui_root.withdraw()
+            try:
+                with patch.dict(os.environ, {"GALPORT_LIBRARY": str(target)}):
+                    app = GalPortFApp(ui_root)
+                    app.show_page("library")
+                    ui_root.update_idletasks()
+                self.assertEqual(app.library_var.get(), str(target))
+                self.assertTrue(target.is_dir())
+            finally:
+                ui_root.destroy()
+
     def test_folder_button_opens_picker_and_analyzes(self) -> None:
         from galport.gui_touch import GalPortFApp
 

@@ -10,6 +10,9 @@ dist/
 galport-out/
 galport-standalone-out/
 galport-build-out/
+library/
+library-test/
+galport-settings.json
 out/
 release/
 *.log
