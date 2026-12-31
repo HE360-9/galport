@@ -153,7 +153,7 @@ class RenPyBackend(Backend):
 
         def build_commands(project_root: Path) -> list[list[str]]:
             commands: list[list[str]] = [
-                [str(executable), str(project_root), "lint", "--error-code"],
+                [str(executable), str(project_root), "lint"],
                 [
                     str(executable),
                     "launcher",

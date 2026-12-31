@@ -76,6 +76,7 @@ class RenPyBackendTests(unittest.TestCase):
         self.assertFalse((self.base / "dist").exists())
         self.assertEqual(len(result.commands), 2)
         self.assertIn("lint", result.commands[0])
+        self.assertNotIn("--error-code", result.commands[0])
         self.assertIn("android_build", result.commands[1])
         self.assertIn("--bundle", result.commands[1])
         self.assertIn("--install", result.commands[1])

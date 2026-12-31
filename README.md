@@ -1,6 +1,6 @@
 # GalPort
 
-**PC Galgame → Android 路线识别与本地打包工具**（v0.6.6 Alpha）
+**PC Galgame → Android 路线识别与本地打包工具**（v0.6.7 Alpha）
 
 [GitHub 仓库](https://github.com/HE360-9/galport) · [Releases](https://github.com/HE360-9/galport/releases)
 
@@ -12,7 +12,7 @@ GalPort 的目标是：输入一个 PC Galgame 的目录、exe 或 Windows 快�
 
 ## 当前已经能做什么
 
-| 引擎 | 识别 | Android 路线 | v0.6.6 状态 |
+| 引擎 | 识别 | Android 路线 | v0.6.7 状态 |
 |---|---|---|---|
 | Ren'Py | ✅ | Ren'Py 官方 Android 构建 | ✅ CLI 和 GUI 都可调用 `android_build`；需本机 SDK 已配置 RAPT/JDK/Android SDK |
 | NScripter / ONScripter | ✅ | OnscripterYuri 运行时 | ✅ 数据目录 + ✅ 单游戏 APK（OnscripterYuri 引擎） |
@@ -264,7 +264,7 @@ python -m galport build "E:\Games\MyRenPyGame" `
 也可以用环境变量 `GALPORT_RENPY_SDK` 代替 `--renpy-sdk`。构建流程是：
 
 1. 把源项目复制到临时目录；源目录保持只读
-2. 在临时副本上运行 `renpy.exe <project-copy> lint --error-code`
+2. 在临时副本上运行 `renpy.exe <project-copy> lint`（lint 警告写入日志，不阻止打包）
 3. 在临时副本上运行 `renpy.exe launcher android_build <project-copy> --destination <output>`
 4. 从输出目录收集新的 `.apk`/`.aab`，计算大小和 SHA256，并写入 `galport-renpy-build.log`
 5. 清理临时副本
@@ -420,7 +420,8 @@ GUI 主界面新增“文件库”页，用来集中存放输出：
 
 ## 路线图
 
-- **v0.6.6（当前）**：文件库“打开文件夹”改为直接启动 explorer.exe，失败时复制路径；新增“复制路径”按钮
+- **v0.6.7（当前）**：Ren'Py lint 改为默认模式，警告写入日志但不再阻止 Android 构建
+- **v0.6.6**：文件库“打开文件夹”改为直接启动 explorer.exe，失败时复制路径；新增“复制路径”按钮
 - **v0.6.5**：新增内置“文件库”，输出自动存入用户目录，可在页面打开或删除
 - **v0.6.4**：源目录保护加固；Ren'Py 构建改在临时副本上执行；数据包/单 APK 增加源目录校验测试
 - **v0.6.3**：路径栏文件夹图标可直接打开目录选择器，选完自动分析

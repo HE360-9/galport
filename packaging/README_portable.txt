@@ -1,4 +1,4 @@
-GalPort 0.6.6 - Windows 便携版
+GalPort 0.6.7 - Windows 便携版
 ================================
 
 启动方式：
@@ -43,5 +43,5 @@ GalPort 0.6.6 - Windows 便携版
  - Tyranor-Next、Krkr2、OnscripterYuri 等运行时不在本软件内，需要从各自上游安装。
  - 外部运行时及具体游戏的兼容性需要真机测试。
 
-版本：0.6.6
+版本：0.6.7
 仓库：https://github.com/HE360-9/galport

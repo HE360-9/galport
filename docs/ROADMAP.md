@@ -136,12 +136,19 @@ device compatibility testing has been run. LiveMaker remains unsupported.
 - Library paths inside the current game source are rejected
 - Tests cover library path env override, settings roundtrip, write probe and GUI page creation
 
-## v0.6.6 — current: file-library open fallback
+## v0.6.6 — file-library open fallback
 
 - “打开文件夹” now launches `explorer.exe` directly instead of using ShellExecute
 - If direct Explorer launch fails, the library path is copied to the clipboard
 - Added an explicit “复制路径” button on the file-library page
 - Tests cover the direct Explorer launch path
+
+## v0.6.7 — current: lint warnings no longer block Ren'Py builds
+
+- Ren'Py lint now runs without `--error-code`
+- Lint warnings are still written to `galport-renpy-build.log` for diagnosis
+- Projects with advisory lint warnings (for example unreachable statements) can build
+- Tests assert the lint command no longer forces an error exit code
 
 ## v0.7.0 — Krkr2 standalone
 

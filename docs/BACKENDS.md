@@ -101,10 +101,12 @@ The detector, planner and CLI do not need to change if the engine id and route i
 
 It then copies the project to a temporary directory and runs:
 
-1. `renpy <project-copy> lint --error-code`
+1. `renpy <project-copy> lint`
 2. `renpy launcher android_build <project-copy> --destination <output> [--bundle] [--install] [--launch]`
 
-The temporary copy is removed after the build. Ren'Py lint/build can generate
+Lint runs in default mode: warnings are written to the build log but do not
+block packaging, so existing projects with advisory lint warnings can still be
+built. The temporary copy is removed after the build. Ren'Py lint/build can generate
 `.rpyc`, cache and build files; running on a copy keeps the source project
 read-only. The build log is written to `galport-renpy-build.log` in the output
 directory. New `.apk`/`.aab` files are hashed with SHA256.
